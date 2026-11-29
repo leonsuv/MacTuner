@@ -223,7 +223,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             category: cat,
             changedCells: changed,
             totalCells: total,
-            summary: `${changed}/${total} cells · max ${maxPct >= 0 ? '+' : ''}${maxPct.toFixed(1)}%`,
+            summary: t('%lld / %lld cells · max %@', changed, total, `${maxPct >= 0 ? '+' : ''}${maxPct.toFixed(1)}%`),
           });
         }
       } else if (item.itemKind.kind === 'constant') {
@@ -261,7 +261,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       }
     }
     return rows;
-  }, [xdf, bytes, baselineBytes]);
+  }, [xdf, bytes, baselineBytes, t]);
 
   const outsideClusters = useMemo<DiffCluster[]>(() => {
     if (propOutsideClusters) return propOutsideClusters;
@@ -591,7 +591,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 type="button"
                 onClick={() => onJumpToHex?.(p.offset)}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0a84ff]/12 hover:bg-[#0a84ff]/25 border border-[#0a84ff]/30 text-[11px] font-mono text-[#5ac8fa] transition-colors cursor-pointer"
-                title={`Jump to ${p.label} (${p.value}) at ${formatHex(p.offset)}`}
+                title={t('Jump to %@ at %@', `${p.label} (${p.value})`, formatHex(p.offset))}
               >
                 <span className="text-zinc-400">{p.label}</span>
                 <span>{formatHex(p.offset)}</span>

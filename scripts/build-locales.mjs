@@ -1185,6 +1185,18 @@ function main() {
       strings[englishKey] = val;
     }
 
+    // 3. Overlay extended batch translation dictionaries (scripts/locales-extra/batch*.json)
+    const extraDir = path.join(ROOT_DIR, 'scripts', 'locales-extra');
+    if (fs.existsSync(extraDir)) {
+      for (const file of fs.readdirSync(extraDir).filter((f) => f.endsWith('.json')).sort()) {
+        const batch = JSON.parse(fs.readFileSync(path.join(extraDir, file), 'utf8'));
+        for (const [englishKey, translations] of Object.entries(batch)) {
+          const val = translations[locale] ?? translations.en ?? englishKey;
+          strings[englishKey] = val;
+        }
+      }
+    }
+
     // Sort keys deterministically for clean diffs & deduplication
     const sortedStrings = {};
     for (const key of Object.keys(strings).sort()) {

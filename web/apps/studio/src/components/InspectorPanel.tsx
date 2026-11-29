@@ -649,8 +649,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         };
       }
       return {
-        source: axis.source.kind === 'labels' ? 'Static Labels' : 'Implicit Index',
-        encoding: `${axis.count} breakpoints`,
+        source: axis.source.kind === 'labels' ? t('Static Labels') : t('Implicit Index'),
+        encoding: t('%lld breakpoints', axis.count),
         range: `${first} … ${last}`,
         equation: axis.scaling.equation,
       };
@@ -673,7 +673,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       xAxisInfo: item.itemKind.kind === 'table' ? describeAxis(item.itemKind.x) : null,
       yAxisInfo: item.itemKind.kind === 'table' ? describeAxis(item.itemKind.y) : null,
     };
-  }, [item, bin, compareBin]);
+  }, [item, bin, compareBin, t]);
 
   // Diesel & Gasoline physics outputs
   const dieselCalc = useMemo(() => {

@@ -1584,12 +1584,12 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
   const badgeLabel =
     categoryName ??
     (kind === 'table'
-      ? 'Map Table'
+      ? t('Map Table')
       : kind === 'flag'
-        ? 'Flag'
+        ? t('Flag')
         : kind === 'patch'
-          ? 'Patch'
-          : 'Constant');
+          ? t('Patch')
+          : t('Constant'));
 
   const toolBtnActive =
     'bg-white/[0.06] text-zinc-200 hover:bg-white/[0.11] hover:text-white cursor-pointer';
@@ -1742,7 +1742,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     value={stepSizeInput}
                     onChange={(e) => setStepSizeInput(e.target.value)}
                     className="w-14 bg-transparent text-center text-xs font-mono text-zinc-200 focus:outline-none"
-                    title="Step size"
+                    title={t('Step size')}
                   />
                   <button
                     type="button"
@@ -1760,7 +1760,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
             {/* Info Cards Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="rounded-xl bg-[#17181d] border border-white/[0.065] p-3 space-y-1">
-                <div className="text-[10px] uppercase tracking-wider text-zinc-500">Raw Hex / Dec</div>
+                <div className="text-[10px] uppercase tracking-wider text-zinc-500">{t('Raw Hex / Dec')}</div>
                 <div className="text-xs font-mono font-semibold text-zinc-100">{rawHex}</div>
                 <div className="text-[10.5px] font-mono text-zinc-500">
                   {raw !== null ? Math.round(raw) : '—'}
@@ -1860,7 +1860,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                       ? 'bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.4)]'
                       : 'bg-white/[0.12]'
                   }`}
-                  title="Toggle flag bit"
+                  title={t('Toggle flag bit')}
                 >
                   <span
                     className={`absolute top-1 w-7 h-7 rounded-full bg-white shadow-md transition-transform ${
@@ -1873,9 +1873,9 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
               {/* 8-Bit Binary Readout */}
               <div className="pt-4 border-t border-white/[0.065] space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                  <span>8-Bit Register Readout (MSB → LSB)</span>
+                  <span>{t('8-Bit Register Readout (MSB → LSB)')}</span>
                   <span>
-                    Raw Byte: <strong className="text-zinc-100">{byteHex}</strong> ({binStr}b)
+                    {t('Raw Byte:')} <strong className="text-zinc-100">{byteHex}</strong> ({binStr}b)
                   </span>
                 </div>
                 <div className="grid grid-cols-8 gap-1.5">
@@ -1994,7 +1994,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
 
             {entries.length === 0 ? (
               <div className="rounded-xl bg-[#17181d] border border-white/[0.065] p-8 text-center text-xs text-zinc-500">
-                No patch entries defined. Open Edit XDF to configure patch bytes.
+                {t('No patch entries defined. Open Edit XDF to configure patch bytes.')}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -2028,29 +2028,29 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                         }`}
                       >
                         {!s.inRange
-                          ? 'Out of Bounds'
+                          ? t('Out of Bounds')
                           : s.isApplied
-                            ? 'Applied'
+                            ? t('Applied')
                             : s.isBase
-                              ? 'Base'
-                              : 'Modified'}
+                              ? t('Base')
+                              : t('Modified')}
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] font-mono">
                       <div className="rounded-lg bg-[#101115] border border-white/[0.05] px-2.5 py-1.5">
-                        <div className="text-[9.5px] uppercase text-zinc-500">Current BIN</div>
+                        <div className="text-[9.5px] uppercase text-zinc-500">{t('Current BIN')}</div>
                         <div className="text-zinc-200 break-all">
                           {s.inRange ? bytesToHexStr(s.cur) : '—'}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[#101115] border border-white/[0.05] px-2.5 py-1.5">
-                        <div className="text-[9.5px] uppercase text-zinc-500">Base Bytes</div>
+                        <div className="text-[9.5px] uppercase text-zinc-500">{t('Base Bytes')}</div>
                         <div className="text-zinc-400 break-all">
                           {s.entry.baseBytes.length > 0 ? bytesToHexStr(s.entry.baseBytes) : '—'}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[#101115] border border-white/[0.05] px-2.5 py-1.5">
-                        <div className="text-[9.5px] uppercase text-zinc-500">Patch Bytes</div>
+                        <div className="text-[9.5px] uppercase text-zinc-500">{t('Patch Bytes')}</div>
                         <div className="text-sky-300 break-all">
                           {bytesToHexStr(s.entry.patchBytes)}
                         </div>
@@ -2097,7 +2097,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     ? 'text-amber-400 bg-amber-500/15 hover:bg-amber-500/25'
                     : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]'
                 }`}
-                title={isFavorite ? 'Remove from Favorites (⌘D)' : 'Add to Favorites (⌘D)'}
+                title={isFavorite ? t('Remove from Favorites (⌘D)') : t('Add to Favorites (⌘D)')}
               >
                 <Star className={`w-3.5 h-3.5 ${isFavorite ? 'fill-amber-400' : ''}`} />
               </button>
@@ -2119,12 +2119,14 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                         ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                         : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
                   }`}
-                  title="Auto-Align correlation confidence"
+                  title={t('Auto-Align correlation confidence')}
                 >
-                  {Math.round(
-                    item.alignConfidence <= 1 ? item.alignConfidence * 100 : item.alignConfidence,
+                  {t(
+                    '%@% aligned',
+                    Math.round(
+                      item.alignConfidence <= 1 ? item.alignConfidence * 100 : item.alignConfidence,
+                    ),
                   )}
-                  % aligned
                 </span>
               )}
 
@@ -2200,10 +2202,10 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
               {kind === 'table' && (!xMonotonic || !yMonotonic) && (
                 <span
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-500/15 border border-amber-500/35 text-amber-300"
-                  title="One or more axes are non-monotonic (reversals or duplicate breakpoints)"
+                  title={t('One or more axes are non-monotonic (reversals or duplicate breakpoints)')}
                 >
                   <AlertTriangle className="w-3 h-3" />
-                  Non-Monotonic {!xMonotonic && !yMonotonic ? 'X & Y' : !xMonotonic ? 'X' : 'Y'}
+                  {t('Non-Monotonic')} {!xMonotonic && !yMonotonic ? 'X & Y' : !xMonotonic ? 'X' : 'Y'}
                 </span>
               )}
 
@@ -2217,10 +2219,10 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                       ? 'bg-white/[0.12] text-zinc-100'
                       : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
                   }`}
-                  title="Toggle map description"
+                  title={t('Toggle map description')}
                 >
                   <Info className="w-3 h-3" />
-                  Desc
+                  {t('Desc')}
                 </button>
               )}
               {effectiveNote && (
@@ -2246,7 +2248,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                       changedCount > 0 ? 'bg-amber-400' : 'bg-zinc-600'
                     }`}
                   />
-                  {changedCount} of {totalCells} changed
+                  {t('%lld of %lld changed', changedCount, totalCells)}
                 </span>
               )}
             </div>
@@ -2552,7 +2554,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     onSelectMap?.(syncBlockInfo.members[prevIdx].id);
                   }}
                   className="p-0.5 text-zinc-300 hover:text-white cursor-pointer"
-                  title="Previous twin map"
+                  title={t('Previous twin map')}
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -2563,7 +2565,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     onSelectMap?.(syncBlockInfo.members[nextIdx].id);
                   }}
                   className="p-0.5 text-zinc-300 hover:text-white cursor-pointer"
-                  title="Next twin map"
+                  title={t('Next twin map')}
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -2655,7 +2657,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     ? 'text-zinc-200 hover:bg-white/[0.09] hover:text-white cursor-pointer'
                     : 'text-zinc-600 cursor-not-allowed'
                 }`}
-                title={`Decrement by ${resolvedStep} (−)`}
+                title={t('Decrement by %@ (−)', resolvedStep)}
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
@@ -2665,7 +2667,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                 value={stepSizeInput}
                 onChange={(e) => setStepSizeInput(e.target.value)}
                 className="w-12 px-1 py-0.5 rounded bg-[#17181d] border border-white/[0.06] focus:border-[#0a84ff] focus:outline-none text-[11px] font-mono tabular-nums text-center text-zinc-200"
-                title="Custom step size"
+                title={t('Custom step size')}
               />
               <button
                 type="button"
@@ -2676,7 +2678,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     ? 'text-zinc-200 hover:bg-white/[0.09] hover:text-white cursor-pointer'
                     : 'text-zinc-600 cursor-not-allowed'
                 }`}
-                title={`Increment by ${resolvedStep} (+)`}
+                title={t('Increment by %@ (+)', resolvedStep)}
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -2691,7 +2693,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                 className={`px-2 py-1 rounded-md text-xs font-mono font-medium transition-colors ${
                   canEditSelection ? toolBtnActive : toolBtnDisabled
                 }`}
-                title="Decrease selected cells by percentage"
+                title={t('Decrease selected cells by percentage')}
               >
                 -%
               </button>
@@ -2701,7 +2703,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                 value={percentInput}
                 onChange={(e) => setPercentInput(e.target.value)}
                 className="w-11 px-1.5 py-1 rounded-md bg-[#17181d] border border-white/[0.065] focus:border-[#0a84ff] focus:outline-none disabled:opacity-45 disabled:cursor-not-allowed text-xs font-mono tabular-nums text-center text-zinc-100"
-                title="Percentage delta"
+                title={t('Percentage delta')}
               />
               <button
                 type="button"
@@ -2710,7 +2712,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                 className={`px-2 py-1 rounded-md text-xs font-mono font-medium transition-colors ${
                   canEditSelection ? toolBtnActive : toolBtnDisabled
                 }`}
-                title="Increase selected cells by percentage"
+                title={t('Increase selected cells by percentage')}
               >
                 +%
               </button>
@@ -2729,7 +2731,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                       ? toolBtnActive
                       : toolBtnDisabled
                 }`}
-                title="Apply mathematical formula (e.g. X * 1.05, clamp(X + 50, 0, 3500))"
+                title={t('Apply mathematical formula to selected cells')}
               >
                 <FunctionSquare className="w-3.5 h-3.5" />
                 <span>fx</span>
@@ -2793,7 +2795,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                         onClick={() => setFormulaText(p.expr)}
                         className="px-2 py-0.5 rounded-md text-[10.5px] font-mono bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 hover:text-white transition-colors cursor-pointer"
                       >
-                        {p.label}
+                        {t(p.label)}
                       </button>
                     ))}
                   </div>
@@ -3203,7 +3205,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     ? 'bg-[#0a84ff]/20 text-sky-300'
                     : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
                 }`}
-                title="Transpose rows & columns"
+                title={t('Transpose rows & columns')}
               >
                 <ArrowLeftRight className="w-3 h-3" />
                 T
@@ -3216,7 +3218,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     ? 'bg-white/[0.1] text-zinc-100'
                     : 'bg-white/[0.03] text-zinc-500 hover:text-zinc-300'
                 }`}
-                title="Toggle 3D Surface pane"
+                title={t('Toggle 3D Surface pane')}
               >
                 <Box className="w-3 h-3" />
                 3D
@@ -3229,7 +3231,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     ? 'bg-white/[0.1] text-zinc-100'
                     : 'bg-white/[0.03] text-zinc-500 hover:text-zinc-300'
                 }`}
-                title="Toggle 2D Curves pane"
+                title={t('Toggle 2D Curves pane')}
               >
                 <Activity className="w-3 h-3" />
                 2D
@@ -3237,10 +3239,10 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
               <span className="ml-1.5 text-[11px] font-mono tabular-nums text-zinc-500">
                 {hasSelection ? (
                   <span className="text-zinc-300">
-                    {selectedKeys.size} {selectedKeys.size === 1 ? 'cell' : 'cells'}
+                    {selectedKeys.size === 1 ? t('%lld cell', selectedKeys.size) : t('%lld cells', selectedKeys.size)}
                   </span>
                 ) : (
-                  '0 sel'
+                  t('0 sel')
                 )}
               </span>
             </div>
@@ -3281,7 +3283,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
 
             {inlineTypingBuffer !== null && (
               <span className="px-2 py-0.5 rounded-md bg-[#0a84ff]/20 border border-[#0a84ff]/40 text-[11px] font-mono text-sky-200">
-                Typing: <strong>{inlineTypingBuffer}</strong> · Enter to commit · Esc to cancel
+                {t('Typing:')} <strong>{inlineTypingBuffer}</strong> · {t('Enter to commit')} · {t('Esc to cancel')}
               </span>
             )}
 
@@ -3365,7 +3367,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                         }
                       }}
                       className="sticky left-0 z-30 px-2.5 py-1.5 bg-[#121317] rounded-[5px] text-[10px] font-semibold text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06] cursor-pointer text-center min-w-[54px] transition-colors"
-                      title={selectedKeys.size >= rows * cols ? 'Clear selection (Esc)' : 'Select all cells (⌘A)'}
+                      title={selectedKeys.size >= rows * cols ? t('Clear selection (Esc)') : t('Select all cells (⌘A)')}
                     >
                       {transposed ? 'X \\ Y' : 'Y \\ X'}
                     </th>
@@ -3397,8 +3399,8 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                           }`}
                           title={
                             editAxesMode && canEditDisplayX
-                              ? `Click to edit breakpoint ${lbl}`
-                              : `Select column ${lbl}`
+                              ? t('Click to edit breakpoint %@', lbl)
+                              : t('Select column %@', lbl)
                           }
                         >
                           {isEditingThis ? (
@@ -3461,8 +3463,8 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                           }`}
                           title={
                             editAxesMode && canEditDisplayY
-                              ? `Click to edit breakpoint ${yLbl}`
-                              : `Select row ${yLbl}`
+                              ? t('Click to edit breakpoint %@', yLbl)
+                              : t('Select row %@', yLbl)
                           }
                         >
                           {isEditingY ? (
@@ -3613,13 +3615,13 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                               {isChanged && (
                                 <span
                                   className="pointer-events-none absolute top-[3px] right-[3px] w-[5px] h-[5px] rounded-full bg-amber-300 shadow-[0_0_4px_rgba(0,0,0,0.75)]"
-                                  title="Modified from comparison BIN"
+                                  title={t('Modified from comparison BIN')}
                                 />
                               )}
                               {hitCount > 0 && (
                                 <span
                                   className="pointer-events-none absolute bottom-[1px] left-[2px] px-1 rounded bg-black/65 text-[8.5px] font-mono font-bold text-emerald-300 leading-tight"
-                                  title={`${hitCount} datalog hits`}
+                                  title={t('%lld datalog hits', hitCount)}
                                 >
                                   {hitCount}×
                                 </span>
@@ -3717,10 +3719,10 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
               [
                 ['+1%', () => handlePercent(1, 1)],
                 ['-1%', () => handlePercent(-1, 1)],
-                ['+1 Step', () => handleStep(1)],
+                [t('+1 Step'), () => handleStep(1)],
                 ['+5%', () => handlePercent(1, 5)],
                 ['-5%', () => handlePercent(-1, 5)],
-                ['-1 Step', () => handleStep(-1)],
+                [t('-1 Step'), () => handleStep(-1)],
               ] as const
             ).map(([lbl, fn]) => (
               <button

@@ -204,7 +204,7 @@ export const HexContextMenu: React.FC<HexContextMenuProps> = ({
           </span>
         ) : hasSelection ? (
           <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
-            {selBytes} B sel
+            {t('%lld B sel', selBytes)}
           </span>
         ) : null}
       </div>

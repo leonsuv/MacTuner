@@ -59,7 +59,7 @@ Looking for a specific workflow on macOS? See the guides on **[TunerPro Alternat
 ## Install
 
 - **Web App (zero install):** Open **[mactuner.azendix.de/web](https://mactuner.azendix.de/web/)** — runs 100% locally in your browser.
-- **macOS (Universal Apple Silicon &amp; Intel):** Download `MacTuner-4.1.4.zip` from [**Releases**](../../releases/latest) and move `MacTuner.app` to `/Applications`, or install via Homebrew (`Casks/mactuner.rb`):
+- **macOS (Universal Apple Silicon &amp; Intel):** Download `MacTuner-4.1.5.zip` from [**Releases**](../../releases/latest) and move `MacTuner.app` to `/Applications`, or install via Homebrew (`Casks/mactuner.rb`):
   ```sh
   brew upgrade --cask mactuner
   ```

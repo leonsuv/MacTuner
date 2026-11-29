@@ -53,7 +53,10 @@ function formatSize(size: number): string {
   return `${size} B`;
 }
 
-function mapPflashToUi(p: PflashPartition): FlashPartition {
+function mapPflashToUi(
+  p: PflashPartition,
+  t: (key: string, ...args: (string | number)[]) => string,
+): FlashPartition {
   const kindMap: Record<PflashPartition['kind'], FlashPartition['kind']> = {
     boot: 'boot',
     tprot: 'boot',
@@ -71,16 +74,16 @@ function mapPflashToUi(p: PflashPartition): FlashPartition {
     empty: '#3f3f46',
   };
   const descParts: string[] = [];
-  if (p.tprotLocked) descParts.push('TPROT / OTP Protected');
+  if (p.tprotLocked) descParts.push(t('TPROT / OTP Protected'));
   if (p.swIdentifier) descParts.push(`SW: ${p.swIdentifier}`);
   if (p.variantString) descParts.push(p.variantString);
   if (descParts.length === 0) {
-    if (p.kind === 'boot') descParts.push('Reset vectors & flash loader');
-    else if (p.kind === 'tprot') descParts.push('Protected RSA / OTP sector');
-    else if (p.kind === 'cal') descParts.push('Calibration tables & scalars');
-    else if (p.kind === 'checksum') descParts.push('Checksum / signature footer');
-    else if (p.kind === 'empty') descParts.push('Erased 0xFF / 0x00 flash');
-    else descParts.push('ECU application program code');
+    if (p.kind === 'boot') descParts.push(t('Reset vectors & flash loader'));
+    else if (p.kind === 'tprot') descParts.push(t('Protected RSA / OTP sector'));
+    else if (p.kind === 'cal') descParts.push(t('Calibration tables & scalars'));
+    else if (p.kind === 'checksum') descParts.push(t('Checksum / signature footer'));
+    else if (p.kind === 'empty') descParts.push(t('Erased 0xFF / 0x00 flash'));
+    else descParts.push(t('ECU application program code'));
   }
   return {
     id: p.id,
@@ -109,8 +112,8 @@ export const MemoryMapView: React.FC<MemoryMapViewProps> = ({
   const [axisSearch, setAxisSearch] = useState<string>('');
 
   const partitions = useMemo(
-    () => customPartitions ?? parsePflashPartitions(bytes).map(mapPflashToUi),
-    [customPartitions, bytes],
+    () => customPartitions ?? parsePflashPartitions(bytes).map((p) => mapPflashToUi(p, t)),
+    [customPartitions, bytes, t],
   );
 
   const sharedAxes = useMemo(() => findSharedAxes(bytes, xdf), [bytes, xdf]);
@@ -321,7 +324,7 @@ export const MemoryMapView: React.FC<MemoryMapViewProps> = ({
                       width: `${Math.max(pct, 2)}%`,
                       backgroundColor: part.color,
                     }}
-                    title={`${part.name} · ${formatHex(part.start)}–${formatHex(part.end)} (${formatSize(size)})${diffCount > 0 ? ` · ${diffCount} B modified` : ''}`}
+                    title={`${part.name} · ${formatHex(part.start)}–${formatHex(part.end)} (${formatSize(size)})${diffCount > 0 ? ` · ${t('%@ B modified', diffCount)}` : ''}`}
                     className={`relative h-full rounded-[4px] transition-all cursor-pointer overflow-hidden ${
                       isHovered
                         ? 'brightness-125 ring-2 ring-white/60 z-10'
@@ -336,7 +339,7 @@ export const MemoryMapView: React.FC<MemoryMapViewProps> = ({
                     {diffCount > 0 && (
                       <span
                         className="absolute bottom-0 left-0 right-0 h-1.5 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-                        aria-label={`${diffCount} bytes modified`}
+                        aria-label={t('%@ bytes modified', diffCount)}
                       />
                     )}
                   </button>

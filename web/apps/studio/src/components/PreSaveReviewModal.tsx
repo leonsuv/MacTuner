@@ -136,7 +136,7 @@ export const PreSaveReviewModal: React.FC<PreSaveReviewModalProps> = ({
             category: cat,
             kind: 'table',
             address: l.address,
-            summary: `${changed} / ${total} cells · max ${maxPct >= 0 ? '+' : ''}${maxPct.toFixed(1)}%`,
+            summary: t('%lld / %lld cells · max %@', changed, total, `${maxPct >= 0 ? '+' : ''}${maxPct.toFixed(1)}%`),
           });
         }
       } else if (item.itemKind.kind === 'constant') {
@@ -186,7 +186,7 @@ export const PreSaveReviewModal: React.FC<PreSaveReviewModalProps> = ({
     }
 
     return { modifiedItems: items, outsideByteCount: outside };
-  }, [xdf, bin, effectiveBaseline, modifiedByteCount]);
+  }, [xdf, bin, effectiveBaseline, modifiedByteCount, t]);
 
   const checksumSummary = useMemo(() => {
     if (invalidChecksumCount !== undefined) {

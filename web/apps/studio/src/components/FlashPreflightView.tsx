@@ -510,7 +510,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     for (const item of xdf.items) {
       const [lo, hi] = layoutByteRange(item.data);
       if (lo < 0 || hi > bytes.length) continue;
-      const t = item.title.toLowerCase();
+      const titleLower = item.title.toLowerCase();
       let minV = Infinity;
       let maxV = -Infinity;
       for (let r = 0; r < item.data.rows; r++) {
@@ -524,56 +524,56 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       }
       if (!Number.isFinite(minV)) continue;
 
-      if (/boost|ldrxn|ladedruck|charge pressure/.test(t)) {
+      if (/boost|ldrxn|ladedruck|charge pressure/.test(titleLower)) {
         const isMbar = /mbar|hpa/i.test(item.scaling.units) || maxV > 500;
         const limit = isMbar ? 3400 : 2.4;
         checks.push({
           id: `phys-boost-${item.id}`,
-          label: `Boost Envelope (${item.title})`,
+          label: t('Boost Envelope (%@)', item.title),
           status: maxV > limit ? 'warn' : 'ok',
           detail:
             maxV > limit
-              ? `Peak ${maxV.toFixed(1)} ${item.scaling.units} exceeds safe stock turbo threshold (${limit})`
-              : `Peak ${maxV.toFixed(1)} ${item.scaling.units} within safe envelope`,
+              ? t('Peak %@ %@ exceeds safe stock turbo threshold (%@)', maxV.toFixed(1), item.scaling.units, String(limit))
+              : t('Peak %@ %@ within safe envelope', maxV.toFixed(1), item.scaling.units),
           itemId: item.id,
         });
-      } else if (/lambda|lamfa/.test(t)) {
+      } else if (/lambda|lamfa/.test(titleLower)) {
         const lean = minV > 0.9;
         checks.push({
           id: `phys-lambda-${item.id}`,
-          label: `WOT Lambda Safety (${item.title})`,
+          label: t('WOT Lambda Safety (%@)', item.title),
           status: lean ? 'warn' : 'ok',
           detail: lean
-            ? `Minimum target λ = ${minV.toFixed(3)} (> 0.90 — lean under WOT risk)`
-            : `Target λ range [${minV.toFixed(3)} .. ${maxV.toFixed(3)}] safe`,
+            ? t('Minimum target λ = %@ (> 0.90 — lean under WOT risk)', minV.toFixed(3))
+            : t('Target λ range [%@ .. %@] safe', minV.toFixed(3), maxV.toFixed(3)),
           itemId: item.id,
         });
-      } else if (/ignition|kfzw|timing/.test(t)) {
+      } else if (/ignition|kfzw|timing/.test(titleLower)) {
         const high = maxV > 42;
         checks.push({
           id: `phys-ign-${item.id}`,
-          label: `Ignition Advance (${item.title})`,
+          label: t('Ignition Advance (%@)', item.title),
           status: high ? 'warn' : 'ok',
           detail: high
-            ? `Max advance ${maxV.toFixed(1)}° exceeds 42°BTDC — verify knock margin`
-            : `Advance range [${minV.toFixed(1)}° .. ${maxV.toFixed(1)}°] plausible`,
+            ? t('Max advance %@° exceeds 42°BTDC — verify knock margin', maxV.toFixed(1))
+            : t('Advance range [%@° .. %@°] plausible', minV.toFixed(1), maxV.toFixed(1)),
           itemId: item.id,
         });
-      } else if (/torque|moment|drehmoment/.test(t)) {
+      } else if (/torque|moment|drehmoment/.test(titleLower)) {
         const high = maxV > 1200;
         checks.push({
           id: `phys-trq-${item.id}`,
-          label: `Torque Ceiling (${item.title})`,
+          label: t('Torque Ceiling (%@)', item.title),
           status: high ? 'warn' : 'ok',
           detail: high
-            ? `Peak ${maxV.toFixed(0)} ${item.scaling.units} unusually high — check scaling`
-            : `Range [${minV.toFixed(0)} .. ${maxV.toFixed(0)} ${item.scaling.units}]`,
+            ? t('Peak %@ %@ unusually high — check scaling', maxV.toFixed(0), item.scaling.units)
+            : t('Range [%@ .. %@ %@]', minV.toFixed(0), maxV.toFixed(0), item.scaling.units),
           itemId: item.id,
         });
       }
     }
     return checks.slice(0, 8);
-  }, [xdf, bytes]);
+  }, [xdf, bytes, t]);
 
   const modifiedBytes = useMemo(() => {
     if (!baselineBytes || baselineBytes.length !== bytes.length) return 0;
@@ -627,7 +627,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       const fixed = fixChecksums(exportBytes, activeProfileId);
       if (fixed.fixedCount > 0) {
         exportBytes = fixed.bytes;
-        fixedNotice = ` (checksum-corrected: ${fixed.fixedCount} block${fixed.fixedCount === 1 ? '' : 's'})`;
+        fixedNotice = t(' (checksum-corrected: %lld block(s))', fixed.fixedCount);
         if (onReplaceBytes) {
           onReplaceBytes(fixed.bytes, `Pre-Export Checksum Fix (${fixed.fixedCount})`);
         } else {
@@ -668,7 +668,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       ];
       triggerDownload(lines.join('\n'), `${baseName}_changes.txt`, 'text/plain;charset=utf-8');
     }
-    setUtilityNotice(`Exported ${outBinName}${fixedNotice}${attachChangeList ? ' + change list (.txt)' : ''}.`);
+    setUtilityNotice(t('Exported %@%@%@.', outBinName, fixedNotice, attachChangeList ? t(' + change list (.txt)') : ''));
   };
 
   const handleAutoDetectProfile = () => {
@@ -676,13 +676,13 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const mappedId = detected.id === 'simos18' ? 'simos-18' : detected.id;
     setLocalProfileId(mappedId);
     onSelectProfile?.(detected.id);
-    setUtilityNotice(`Auto-detected ECU profile: ${detected.name}.`);
+    setUtilityNotice(t('Auto-detected ECU profile: %@.', detected.name));
   };
 
   const handleFixCvnInPlace = () => {
     const res = correctCvnInPlace(bytes, targetCvnInput, activeProfileId);
     if (!res.ok) {
-      setUtilityNotice(`CVN recovery failed for target 0x${targetCvnInput.replace(/^0x/i, '')}. Check 8-digit hex input.`);
+      setUtilityNotice(t('CVN recovery failed for target 0x%@. Check 8-digit hex input.', targetCvnInput.replace(/^0x/i, '')));
       return;
     }
     if (onReplaceBytes) {
@@ -690,10 +690,10 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
         res.bytes,
         `CVN Recovery → 0x${res.achievedCvn} @ ${formatHex(res.patchedAddress)}`,
       );
-      setUtilityNotice(`CVN restored to 0x${res.achievedCvn} (patched 4B @ ${formatHex(res.patchedAddress)}).`);
+      setUtilityNotice(t('CVN restored to 0x%@ (patched 4B @ %@).', res.achievedCvn, formatHex(res.patchedAddress)));
     } else {
       triggerDownload(res.bytes, `${fileName.replace(/\.bin$/i, '')}_cvn_${res.achievedCvn}.bin`);
-      setUtilityNotice(`Downloaded CVN-matched binary (0x${res.achievedCvn}).`);
+      setUtilityNotice(t('Downloaded CVN-matched binary (0x%@).', res.achievedCvn));
     }
   };
 
@@ -709,13 +709,13 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     next.set(bytes.slice(srcLo, srcHi), dstLo);
     if (onReplaceBytes) {
       onReplaceBytes(next, `Copy Twin: ${editedItem.title} → ${untouchedItem.title}`);
-      setUtilityNotice(`Copied ${len} B from "${editedItem.title}" to twin "${untouchedItem.title}".`);
+      setUtilityNotice(t('Copied %lld B from "%@" to twin "%@".', len, editedItem.title, untouchedItem.title));
     }
   };
 
   const handlePadBinary = () => {
     if (padTargetSize <= bytes.length) {
-      setUtilityNotice(`Binary is already ${(bytes.length / 1024).toFixed(0)} KB (≥ target ${(padTargetSize / 1024).toFixed(0)} KB).`);
+      setUtilityNotice(t('Binary is already %@ KB (≥ target %@ KB).', (bytes.length / 1024).toFixed(0), (padTargetSize / 1024).toFixed(0)));
       return;
     }
     const padded = new Uint8Array(padTargetSize);
@@ -724,7 +724,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const label = `Pad BIN to ${(padTargetSize / 1024).toFixed(0)} KB (0x${padFillByte.toString(16).toUpperCase().padStart(2, '0')})`;
     if (onReplaceBytes) {
       onReplaceBytes(padded, label);
-      setUtilityNotice(`Padded active BIN to ${(padTargetSize / 1024).toFixed(0)} KB with 0x${padFillByte.toString(16).toUpperCase().padStart(2, '0')}.`);
+      setUtilityNotice(t('Padded active BIN to %@ KB with 0x%@.', (padTargetSize / 1024).toFixed(0), padFillByte.toString(16).toUpperCase().padStart(2, '0')));
     } else {
       triggerDownload(padded, `${fileName.replace(/\.bin$/i, '')}_${Math.round(padTargetSize / 1024)}KB.bin`);
     }
@@ -733,7 +733,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   const handleInjectSegment = async (file: File) => {
     const MAX_SEGMENT_BYTES = 64 * 1024 * 1024;
     if (file.size > MAX_SEGMENT_BYTES) {
-      setUtilityNotice(`Inject failed: "${file.name}" exceeds the 64 MB file size limit.`);
+      setUtilityNotice(t('Inject failed: "%@" exceeds the 64 MB file size limit.', file.name));
       return;
     }
     const off = parseHexOrDec(injectOffsetHex);
@@ -741,7 +741,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const seg = parseBinaryFile(file.name, raw);
     if (!Number.isFinite(off) || off < 0 || off + seg.length > bytes.length) {
       setUtilityNotice(
-        `Inject failed: ${file.name} (${seg.length} B) at ${injectOffsetHex} exceeds binary length (${formatHex(bytes.length)}).`,
+        t('Inject failed: %@ (%lld B) at %@ exceeds binary length (%@).', file.name, seg.length, injectOffsetHex, formatHex(bytes.length)),
       );
       return;
     }
@@ -749,7 +749,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     next.set(seg, off);
     if (onReplaceBytes) {
       onReplaceBytes(next, `Inject ${file.name} (${seg.length} B) @ ${formatHex(off)}`);
-      setUtilityNotice(`Injected ${seg.length.toLocaleString()} B from ${file.name} at ${formatHex(off)}.`);
+      setUtilityNotice(t('Injected %@ B from %@ at %@.', seg.length.toLocaleString(), file.name, formatHex(off)));
     } else {
       triggerDownload(next, `${fileName.replace(/\.bin$/i, '')}_injected.bin`);
     }
@@ -765,7 +765,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
         const next = new Uint8Array(bytes);
         next.set(bytes.slice(srcLo, srcHi), f.address);
         onReplaceBytes(next, `Auto-Fix Forgotten Twin @ ${formatHex(f.address)}`);
-        setUtilityNotice(`Synced forgotten twin at ${formatHex(f.address)}.`);
+        setUtilityNotice(t('Synced forgotten twin at %@.', formatHex(f.address)));
         return;
       }
     }
@@ -807,7 +807,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       }
       if (fixed > 0) {
         onReplaceBytes(next, `Auto-Fix ${fixed} Outlier Spike(s) in ${item.title}`);
-        setUtilityNotice(`Smoothed ${fixed} outlier spike cell(s) in ${item.title}.`);
+        setUtilityNotice(t('Smoothed %lld outlier spike cell(s) in %@.', fixed, item.title));
         return;
       }
     }
@@ -821,11 +821,11 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const swapped = swapBytes(bytes, size);
     if (onReplaceBytes) {
       onReplaceBytes(swapped, `${size * 8}-Bit Byte Swap`);
-      setUtilityNotice(`Applied ${size * 8}-bit byte swap to active buffer.`);
+      setUtilityNotice(t('Applied %lld-bit byte swap to active buffer.', size * 8));
     } else {
       const outName = fileName.replace(/\.bin$/i, '') + `_swap${size * 8}.bin`;
       triggerDownload(swapped, outName);
-      setUtilityNotice(`Downloaded ${outName}.`);
+      setUtilityNotice(t('Downloaded %@.', outName));
     }
   };
 
@@ -839,13 +839,13 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       end <= start ||
       end > bytes.length
     ) {
-      setUtilityNotice('Invalid slice range. Check hex start/end offsets.');
+      setUtilityNotice(t('Invalid slice range. Check hex start/end offsets.'));
       return;
     }
     const slice = bytes.slice(start, end);
     const outName = `${fileName.replace(/\.bin$/i, '')}_${formatHex(start)}_${formatHex(end)}.bin`;
     triggerDownload(slice, outName);
-    setUtilityNotice(`Extracted ${slice.length.toLocaleString()} bytes to ${outName}.`);
+    setUtilityNotice(t('Extracted %@ bytes to %@.', slice.length.toLocaleString(), outName));
   };
 
   const handleSaveSnapshot = (overrideName?: string, overrideNote?: string) => {
@@ -873,10 +873,10 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   const handleRestoreSnapshot = (snap: Snapshot) => {
     if (onRestoreSnapshot) {
       onRestoreSnapshot(snap);
-      setUtilityNotice(`Restored "${snap.name}" into active BIN buffer.`);
+      setUtilityNotice(t('Restored "%@" into active BIN buffer.', snap.name));
     } else if (onReplaceBytes) {
       onReplaceBytes(snap.bytes.slice(), `Restored snapshot: ${snap.name}`);
-      setUtilityNotice(`Restored "${snap.name}" into active BIN buffer.`);
+      setUtilityNotice(t('Restored "%@" into active BIN buffer.', snap.name));
     } else {
       triggerDownload(
         snap.bytes,
@@ -951,7 +951,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
 
   const handleApplyManualPatch = () => {
     if (!manualPatchPreview) {
-      setUtilityNotice('Invalid manual range or store address. Check hex bounds.');
+      setUtilityNotice(t('Invalid manual range or store address. Check hex bounds.'));
       return;
     }
     const { store, width, computedVal, computedHex } = manualPatchPreview;
@@ -984,11 +984,11 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const label = `Manual ${algoName} Patch @ ${formatHex(store)} (0x${computedHex})`;
     if (onReplaceBytes) {
       onReplaceBytes(next, label);
-      setUtilityNotice(`Patched ${formatHex(store)} with 0x${computedHex} (${algoName}).`);
+      setUtilityNotice(t('Patched %@ with 0x%@ (%@).', formatHex(store), computedHex, algoName));
     } else {
       const outName = `${fileName.replace(/\.bin$/i, '')}_patched.bin`;
       triggerDownload(next, outName);
-      setUtilityNotice(`Downloaded ${outName} with ${algoName} 0x${computedHex} @ ${formatHex(store)}.`);
+      setUtilityNotice(t('Downloaded %@ with %@ 0x%@ @ %@.', outName, algoName, computedHex, formatHex(store)));
     }
   };
 
@@ -1029,7 +1029,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     });
     const outName = `${fileName.replace(/\.bin$/i, '')}_edit_history.csv`;
     triggerDownload([header, ...rows].join('\n'), outName, 'text/csv;charset=utf-8');
-    setUtilityNotice(`Exported ${outName}.`);
+    setUtilityNotice(t('Exported %@.', outName));
   };
 
   const handleDownloadHtmlReport = () => {
@@ -1042,7 +1042,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     );
     const outName = `${fileName.replace(/\.bin$/i, '')}_tune_report.html`;
     triggerDownload(html, outName, 'text/html;charset=utf-8');
-    setUtilityNotice(`Downloaded ${outName}.`);
+    setUtilityNotice(t('Downloaded %@.', outName));
   };
 
   const handlePreviewHtmlReport = () => {
@@ -1083,7 +1083,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       `${fileName.replace(/\.bin$/i, '')}_changelog.txt`,
       'text/plain;charset=utf-8',
     );
-    setUtilityNotice('Downloaded TXT changelog.');
+    setUtilityNotice(t('Downloaded TXT changelog.'));
   };
 
   const handleCopyMarkdownReport = () => {
@@ -2406,7 +2406,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                           )}
                           {isLatest && (
                             <span className="px-1.5 py-0.5 rounded-full bg-[#0a84ff]/20 text-[#5ac8fa] text-[9.5px] font-semibold uppercase">
-                              Latest
+                              {t('Latest')}
                             </span>
                           )}
                         </div>
@@ -2418,7 +2418,9 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                                   minute: '2-digit',
                                   second: '2-digit',
                                 })
-                              : `Session edit ${idx === 0 ? 'most recent' : ''}`}
+                              : idx === 0
+                                ? t('Session edit (most recent)')
+                                : t('Session edit')}
                           </span>
                           {!isEditingNote && noteText && (
                             <span className="text-zinc-300 font-sans">· {noteText}</span>

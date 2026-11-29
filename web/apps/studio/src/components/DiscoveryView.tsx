@@ -164,6 +164,7 @@ function scanBinForMaps(
   width: ScanWidth,
   signed: boolean,
   lsbFirst: boolean,
+  t: (key: string, ...args: (string | number)[]) => string,
 ): LocalMapCandidate[] {
   const isFloat = width === 'f32';
   const bits = width === 'f32' ? 32 : width === '16' ? 16 : 8;
@@ -240,11 +241,11 @@ function scanBinForMaps(
         lsbFirst,
         isFloat: true,
         confidence: Math.min(0.95, 0.72 + smoothness * 0.22),
-        patternLabel: `IEEE-754 Float32 ${rows}×${cols}${hasDiff ? ' · Diff' : ''}`,
+        patternLabel: `${t('IEEE-754 Float32 %lld×%lld', rows, cols)}${hasDiff ? ` · ${t('Diff')}` : ''}`,
         hasHeaderProof: false,
         hasAxes: false,
         hasDiff,
-        domainHint: 'Float32 Calibration Surface',
+        domainHint: t('Float32 Calibration Surface'),
       });
       off = endAddr - 4;
     }
@@ -328,13 +329,13 @@ function scanBinForMaps(
       signed,
       lsbFirst,
       confidence: Math.min(0.99, 0.84 + smoothness * 0.14),
-      patternLabel: `Bosch ${r}×${c} + Axes${hasDiff ? ' · Diff' : ''}`,
+      patternLabel: `${t('Bosch %lld×%lld + Axes', r, c)}${hasDiff ? ` · ${t('Diff')}` : ''}`,
       hasHeaderProof: true,
       hasAxes: true,
       hasDiff,
       xAxisAddress: xAxisAddr,
       yAxisAddress: yAxisAddr,
-      domainHint: r >= 12 && c >= 12 ? 'Primary Calibration Surface' : 'Bosch 2D Table',
+      domainHint: r >= 12 && c >= 12 ? t('Primary Calibration Surface') : t('Bosch 2D Table'),
     });
     if (results.length >= 48) break;
   }
@@ -342,7 +343,10 @@ function scanBinForMaps(
   return results.sort((a, b) => b.confidence - a.confidence);
 }
 
-function candidateToDraftXdfItem(cand: MapCandidate): XDFItem {
+function candidateToDraftXdfItem(
+  cand: MapCandidate,
+  t: (key: string, ...args: (string | number)[]) => string,
+): XDFItem {
   const isFloat = cand.bits === 32;
   const xLayout: DataLayout | null =
     cand.xAxisAddress !== undefined
@@ -373,8 +377,8 @@ function candidateToDraftXdfItem(cand: MapCandidate): XDFItem {
 
   return {
     id: Math.floor(Date.now() % 1_000_000) + cand.address,
-    title: `${cand.domainHint ?? 'Detected Map'} @ ${formatHex(cand.address)}`,
-    description: cand.patternLabel ?? `Auto-detected ${cand.rows}×${cand.cols} map`,
+    title: `${cand.domainHint ?? t('Detected Map')} @ ${formatHex(cand.address)}`,
+    description: cand.patternLabel ?? t('Auto-detected %lld×%lld map', cand.rows, cand.cols),
     categories: [],
     itemKind: {
       kind: 'table',
@@ -544,7 +548,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
   // --- Handlers ---
   const handleScanBin = () => {
-    const found = scanBinForMaps(bytes, baselineBytes, scanWidth, signed, lsbFirst);
+    const found = scanBinForMaps(bytes, baselineBytes, scanWidth, signed, lsbFirst, t);
     setLocalCandidates(found);
     onCandidatesChange?.(found);
     setSelectedCandId(found[0]?.id ?? null);
@@ -553,7 +557,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   const handleEditInXdf = (cand: LocalMapCandidate) => {
     const withFloat: LocalMapCandidate = { ...cand, isFloat: cand.bits === 32 };
     if (onOpenXdfModal) {
-      onOpenXdfModal(candidateToDraftXdfItem(withFloat));
+      onOpenXdfModal(candidateToDraftXdfItem(withFloat, t));
     } else {
       onAddCandidateToXdf(withFloat);
     }
@@ -565,8 +569,15 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     setDtcScan(res);
     setDtcNotice(
       res.entries.length > 0
-        ? `Detected ${res.entries.length} DTCs (${res.familyHint}, ${res.endianness}, stride ${res.stride}B${res.p0607Anchored ? ', P0607-anchored' : ''}).`
-        : 'Scanned BIN — 0 OEM DTC switch tables detected in this binary.',
+        ? t(
+            'Detected %lld DTCs (%@, %@, stride %lldB%@).',
+            res.entries.length,
+            res.familyHint,
+            res.endianness,
+            res.stride,
+            res.p0607Anchored ? t(', P0607-anchored') : '',
+          )
+        : t('Scanned BIN — 0 OEM DTC switch tables detected in this binary.'),
     );
   };
 
@@ -611,7 +622,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       familyHint: 'Bosch MED17 (Sample)',
       p0607Anchored: true,
     });
-    setDtcNotice(`Loaded ${entries.length} sample Bosch MED17 DTC entries for interactive preview.`);
+    setDtcNotice(t('Loaded %lld sample Bosch MED17 DTC entries for interactive preview.', entries.length));
   };
 
   const handleToggleDtc = (entry: DtcEntry) => {
@@ -644,7 +655,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     const item = createDtcXdfFlag(entry, nextId);
     if (onAddXdfItem) {
       onAddXdfItem(item);
-      setDtcNotice(`Added "${item.title}" to XDF definition.`);
+      setDtcNotice(t('Added "%@" to XDF definition.', item.title));
     } else if (onOpenXdfModal) {
       onOpenXdfModal(item);
     } else {
@@ -658,7 +669,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       const xml = exportDefinition(miniDef, 'xdf');
       if (typeof xml === 'string') {
         triggerDownload(xml, `dtc_${entry.pCode.toLowerCase()}.xdf`, 'application/xml');
-        setDtcNotice(`Exported "${item.title}" as XDF flag.`);
+        setDtcNotice(t('Exported "%@" as XDF flag.', item.title));
       }
     }
   };
@@ -668,7 +679,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
   const handleLoadTargetBinForXdfPort = async (file: File) => {
     if (file.size > MAX_TARGET_BIN_BYTES) {
-      setPortedMessage(`Target BIN "${file.name}" exceeds the 64 MB size limit.`);
+      setPortedMessage(t('Target BIN "%@" exceeds the 64 MB size limit.', file.name));
       return;
     }
     const raw = new Uint8Array(await file.arrayBuffer());
@@ -679,9 +690,9 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       const matches = correlateXdfToTargetBin(xdf, baselineBytes ?? bytes, parsed);
       setXdfMatches(matches);
       const high = matches.filter((m) => m.confidence >= 0.8).length;
-      setPortedMessage(`Correlated ${matches.length} XDF items to ${file.name} (${high} high-confidence ≥80%).`);
+      setPortedMessage(t('Correlated %lld XDF items to %@ (%lld high-confidence ≥80%).', matches.length, file.name, high));
     } else {
-      setPortedMessage(`Loaded target BIN "${file.name}" — load an XDF to correlate maps.`);
+      setPortedMessage(t('Loaded target BIN "%@" — load an XDF to correlate maps.', file.name));
     }
   };
 
@@ -692,7 +703,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     if (typeof xml === 'string') {
       const base = (targetBinName || fileName).replace(/\.bin$/i, '');
       triggerDownload(xml, `${base}-ported.xdf`, 'application/xml');
-      setPortedMessage(`Exported ${base}-ported.xdf (${xdfMatches.filter((m) => m.selected !== false).length} items).`);
+      setPortedMessage(t('Exported %@-ported.xdf (%lld items).', base, xdfMatches.filter((m) => m.selected !== false).length));
     }
   };
 
@@ -711,7 +722,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     onPortMaps?.(ids);
     const base = (targetBinName || 'target').replace(/\.bin$/i, '');
     triggerDownload(portedBytes, `${base}-ported.bin`, 'application/octet-stream');
-    setPortedMessage(`Exported ${base}-ported.bin — applied ${appliedCount} modified map(s) using ${transferMode} mode.`);
+    setPortedMessage(t('Exported %@-ported.bin — applied %lld modified map(s) using %@ mode.', base, appliedCount, transferMode));
   };
 
   const handleRunContentPortScan = () => {
@@ -719,7 +730,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     const srcMod = cpSrcMod ?? bytes;
     const tgt = cpTargetStock;
     if (!srcStock || !srcMod || !tgt) {
-      setPortedMessage('Load Source Stock, Source Mod, and Target Stock BINs first.');
+      setPortedMessage(t('Load Source Stock, Source Mod, and Target Stock BINs first.'));
       return;
     }
     const found = contentPortScan(srcStock, srcMod, tgt, {
@@ -728,7 +739,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     });
     setCpMatches(found);
     const matched = found.filter((m) => m.targetStart !== null).length;
-    setPortedMessage(`2-Anchor scan found ${found.length} changed clusters (${matched} matched in target).`);
+    setPortedMessage(t('2-Anchor scan found %lld changed clusters (%lld matched in target).', found.length, matched));
   };
 
   const handleApplyContentPort = () => {
@@ -766,13 +777,13 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     const base = (cpTargetName || 'target').replace(/\.bin$/i, '');
     const filename = `${base}-content-ported.bin`;
     triggerDownload(out, filename, 'application/octet-stream');
-    setPortedMessage(`Downloaded ${filename} (${selected.length} changed blocks ported)`);
+    setPortedMessage(t('Downloaded %@ (%lld changed blocks ported)', filename, selected.length));
   };
 
   // --- Batch Tuner (.mtpatch) handlers ---
   const handleExtractMtPatch = () => {
     if (!xdf || !baselineBytes) {
-      setBatchNotice('Requires both an XDF definition and a Stock Baseline BIN to extract .mtpatch.');
+      setBatchNotice(t('Requires both an XDF definition and a Stock Baseline BIN to extract .mtpatch.'));
       return;
     }
     const ecu = identifyECU(bytes);
@@ -786,12 +797,12 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     setLoadedPatch(pkg);
     const slug = pkg.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'tune';
     triggerDownload(JSON.stringify(pkg, null, 2), `${slug}.mtpatch`, 'application/json');
-    setBatchNotice(`Extracted & downloaded ${slug}.mtpatch (${pkg.items.length} modified map(s)) and loaded into Batch Queue.`);
+    setBatchNotice(t('Extracted & downloaded %@.mtpatch (%lld modified map(s)) and loaded into Batch Queue.', slug, pkg.items.length));
   };
 
   const handleLoadMtPatchFile = async (file: File) => {
     if (file.size > MAX_MTPATCH_BYTES) {
-      setBatchNotice(`Patch file "${file.name}" exceeds the 16 MB size limit.`);
+      setBatchNotice(t('Patch file "%@" exceeds the 16 MB size limit.', file.name));
       return;
     }
     try {
@@ -803,7 +814,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
         typeof parsed.name !== 'string' ||
         !Array.isArray(parsed.items)
       ) {
-        setBatchNotice(`Invalid .mtpatch file "${file.name}".`);
+        setBatchNotice(t('Invalid .mtpatch file "%@".', file.name));
         return;
       }
 
@@ -928,9 +939,9 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       };
 
       setLoadedPatch(validatedPkg);
-      setBatchNotice(`Loaded "${validatedPkg.name}" (${validatedPkg.items.length} map patch(es)).`);
+      setBatchNotice(t('Loaded "%@" (%lld map patch(es)).', validatedPkg.name, validatedPkg.items.length));
     } catch {
-      setBatchNotice(`Failed to parse JSON in "${file.name}".`);
+      setBatchNotice(t('Failed to parse JSON in "%@".', file.name));
     }
   };
 
@@ -954,11 +965,11 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       setBatchQueue((prev) => [...prev, ...added]);
       setBatchNotice(
         skippedOversize > 0
-          ? `Queued ${added.length} target BIN file(s) (${skippedOversize} skipped over 64 MB limit).`
-          : `Queued ${added.length} target BIN file(s).`,
+          ? t('Queued %lld target BIN file(s) (%lld skipped over 64 MB limit).', added.length, skippedOversize)
+          : t('Queued %lld target BIN file(s).', added.length),
       );
     } else if (skippedOversize > 0) {
-      setBatchNotice(`Skipped ${skippedOversize} file(s) exceeding the 64 MB size limit.`);
+      setBatchNotice(t('Skipped %lld file(s) exceeding the 64 MB size limit.', skippedOversize));
     }
   };
 
@@ -974,7 +985,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     });
     setBatchQueue(nextQueue);
     setBatchNotice(
-      `Batch applied "${loadedPatch.name}" (${batchApplyMode}) across ${nextQueue.length} file(s) — ${totalApplied} map application(s) downloaded.`,
+      t('Batch applied "%@" (%@) across %lld file(s) — %lld map application(s) downloaded.', loadedPatch.name, batchApplyMode, nextQueue.length, totalApplied),
     );
   };
 
@@ -1138,7 +1149,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                       </div>
                       <div className="mt-1.5 flex items-center justify-between text-[11px] text-zinc-400">
                         <span className="truncate">
-                          {cand.patternLabel ?? `Bosch ${cand.rows}×${cand.cols} + Axes`}
+                          {cand.patternLabel ?? t('Bosch %lld×%lld + Axes', cand.rows, cand.cols)}
                         </span>
                         <span className="font-mono tabular-nums text-zinc-500 shrink-0 ml-2">
                           {cand.bits === 32 ? 'F32' : `${cand.bits}b`} {cand.lsbFirst ? 'LE' : 'BE'}
@@ -1167,7 +1178,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                         {selectedCandidate.rows}×{selectedCandidate.cols} ·{' '}
                         {previewMatrix.isFloat
                           ? 'Float32'
-                          : `${selectedCandidate.bits}-bit ${selectedCandidate.signed ? 'signed' : 'unsigned'}`}{' '}
+                          : `${selectedCandidate.bits}-bit ${selectedCandidate.signed ? t('signed') : t('unsigned')}`}{' '}
                         {selectedCandidate.lsbFirst ? 'LSB' : 'MSB'} · {t('Range')} [
                         {previewMatrix.isFloat ? previewMatrix.min.toFixed(2) : previewMatrix.min} ..{' '}
                         {previewMatrix.isFloat ? previewMatrix.max.toFixed(2) : previewMatrix.max}]
@@ -1556,7 +1567,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
               const f = e.target.files?.[0];
               if (!f) return;
               if (f.size > MAX_TARGET_BIN_BYTES) {
-                setPortedMessage(`Source Stock BIN "${f.name}" exceeds the 64 MB size limit.`);
+                setPortedMessage(t('Source Stock BIN "%@" exceeds the 64 MB size limit.', f.name));
                 e.target.value = '';
                 return;
               }
@@ -1574,7 +1585,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
               const f = e.target.files?.[0];
               if (!f) return;
               if (f.size > MAX_TARGET_BIN_BYTES) {
-                setPortedMessage(`Source Mod BIN "${f.name}" exceeds the 64 MB size limit.`);
+                setPortedMessage(t('Source Mod BIN "%@" exceeds the 64 MB size limit.', f.name));
                 e.target.value = '';
                 return;
               }
@@ -1592,7 +1603,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
               const f = e.target.files?.[0];
               if (!f) return;
               if (f.size > MAX_TARGET_BIN_BYTES) {
-                setPortedMessage(`Target Stock BIN "${f.name}" exceeds the 64 MB size limit.`);
+                setPortedMessage(t('Target Stock BIN "%@" exceeds the 64 MB size limit.', f.name));
                 e.target.value = '';
                 return;
               }
@@ -1875,7 +1886,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                             {formatHex(cl.sourceStart)}–{formatHex(cl.sourceEnd - 1)}
                           </td>
                           <td className="py-2 px-3 text-[#5ac8fa]">
-                            {cl.targetStart !== null ? formatHex(cl.targetStart) : 'No match'}
+                            {cl.targetStart !== null ? formatHex(cl.targetStart) : t('No match')}
                           </td>
                           <td className="py-2 px-3 text-amber-300">
                             {cl.delta !== null

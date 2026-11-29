@@ -991,7 +991,7 @@ export const XdfEditorModal: React.FC<XdfEditorModalProps> = ({
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Target Boost Pressure (LDRXN)"
+                  placeholder={t('e.g. Target Boost Pressure (LDRXN)')}
                   className={inputCls}
                 />
 
@@ -1140,7 +1140,7 @@ export const XdfEditorModal: React.FC<XdfEditorModalProps> = ({
                             type="text"
                             value={draft.name}
                             onChange={(e) => updatePatchDraft(draft.id, { name: e.target.value })}
-                            placeholder="e.g. NOP speed limiter check"
+                            placeholder={t('e.g. NOP speed limiter check')}
                             className={`${inputCls} w-full`}
                           />
                         </div>
@@ -1153,7 +1153,7 @@ export const XdfEditorModal: React.FC<XdfEditorModalProps> = ({
                             type="text"
                             value={draft.baseHex}
                             onChange={(e) => updatePatchDraft(draft.id, { baseHex: e.target.value })}
-                            placeholder="e.g. 0F 85 12 00"
+                            placeholder={t('e.g. 0F 85 12 00')}
                             className={`${inputCls} w-full font-mono uppercase`}
                           />
                         </div>
@@ -1163,7 +1163,7 @@ export const XdfEditorModal: React.FC<XdfEditorModalProps> = ({
                             type="text"
                             value={draft.patchHex}
                             onChange={(e) => updatePatchDraft(draft.id, { patchHex: e.target.value })}
-                            placeholder="e.g. 90 90 90 90"
+                            placeholder={t('e.g. 90 90 90 90')}
                             className={`${inputCls} w-full font-mono uppercase`}
                           />
                         </div>
@@ -1207,7 +1207,7 @@ export const XdfEditorModal: React.FC<XdfEditorModalProps> = ({
                     </div>
 
                     <div className="ml-auto flex items-center gap-1.5">
-                      <span className="text-[11px] text-zinc-500">Bits</span>
+                      <span className="text-[11px] text-zinc-500">{t('Bits')}</span>
                       <div className="inline-flex rounded-md bg-white/[0.05] p-0.5">
                         {[8, 16, 32].map((b) => (
                           <button
@@ -1276,9 +1276,9 @@ export const XdfEditorModal: React.FC<XdfEditorModalProps> = ({
                   <label className="text-[11.5px] text-zinc-400">{t('Encoding')}</label>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {kind !== 'flag' && pillToggle(`${t('Signed')} (±)`, signed, () => setSigned((v) => !v))}
-                    {pillToggle('LSB First (LE)', lsbFirst, () => setLsbFirst((v) => !v))}
+                    {pillToggle(t('LSB First (LE)'), lsbFirst, () => setLsbFirst((v) => !v))}
                     {kind === 'table' &&
-                      pillToggle('Column-Major', columnMajor, () => setColumnMajor((v) => !v))}
+                      pillToggle(t('Column-Major'), columnMajor, () => setColumnMajor((v) => !v))}
                     {kind !== 'flag' &&
                       pillToggle('Float32', isFloat, () => {
                         setIsFloat((v) => {

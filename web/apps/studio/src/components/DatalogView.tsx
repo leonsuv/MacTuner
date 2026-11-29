@@ -652,7 +652,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
   const [obdStreaming, setObdStreaming] = useState<boolean>(false);
   const [obdSource, setObdSource] = useState<'sim' | 'serial' | 'enet'>('sim');
   const [enetIp, setEnetIp] = useState<string>('169.254.250.250');
-  const [obdStatus, setObdStatus] = useState<string>('Idle — ready for WebSerial ELM327, ENET, or 20 Hz Simulation');
+  const [obdStatus, setObdStatus] = useState<string>(() => t('Idle — ready for WebSerial ELM327, ENET, or 20 Hz Simulation'));
   const [obdHz, setObdHz] = useState<number>(0);
   const [obdLive, setObdLive] = useState({
     rpm: 850,
@@ -1081,27 +1081,27 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
     }
 
     if (patches.length === 0) {
-      setAutoTuneNotice('All selected cells are already within raw quantization step.');
+      setAutoTuneNotice(t('All selected cells are already within raw quantization step.'));
       return;
     }
 
     if (onApplyPatches) {
       onApplyPatches(
         patches,
-        `Auto-Tune ${activeMap.title} (${patches.length} cell${patches.length === 1 ? '' : 's'})`,
+        t('Auto-Tune %@ (%lld cell(s))', activeMap.title, patches.length),
       );
       setAutoTuneNotice(
-        `Applied ${patches.length} Auto-Tune cell correction(s) to ${activeMap.title} (undoable with ⌘Z).`,
+        t('Applied %lld Auto-Tune cell correction(s) to %@ (undoable with ⌘Z).', patches.length, activeMap.title),
       );
     } else if (demoFallback) {
       const nextBin = new Uint8Array(demoFallback.bin);
       for (const p of patches) nextBin.set(p.next, p.offset);
       setDemoFallback({ ...demoFallback, bin: nextBin });
       setAutoTuneNotice(
-        `Applied ${patches.length} correction(s) to demo preview buffer (${activeMap.title}).`,
+        t('Applied %lld correction(s) to demo preview buffer (%@).', patches.length, activeMap.title),
       );
     }
-  }, [activeMap, effectiveBin, autoTuneAnalysis, excludedCells, onApplyPatches, demoFallback]);
+  }, [activeMap, effectiveBin, autoTuneAnalysis, excludedCells, onApplyPatches, demoFallback, t]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1142,7 +1142,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
   const loadCsvFile = useCallback((file: File) => {
     const MAX_DATALOG_BYTES = 32 * 1024 * 1024;
     if (file.size > MAX_DATALOG_BYTES) {
-      window.alert(`Datalog file "${file.name}" exceeds the 32 MB size limit.`);
+      window.alert(t('Datalog file "%@" exceeds the 32 MB size limit.', file.name));
       return;
     }
     const reader = new FileReader();
@@ -1161,7 +1161,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
       }
     };
     reader.readAsText(file);
-  }, []);
+  }, [t]);
 
   const handleAddMathChannel = (
     aKey = mathChA,
@@ -1208,7 +1208,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
   const handleConnectWebSerial = async () => {
     const nav = navigator as unknown as { serial?: { requestPort: () => Promise<{ open: (opts: { baudRate: number }) => Promise<void> }> } };
     if (!nav.serial) {
-      setObdStatus('WebSerial not supported in this browser — using 20 Hz Simulated Stream.');
+      setObdStatus(t('WebSerial not supported in this browser — using 20 Hz Simulated Stream.'));
       setObdSource('sim');
       setObdStreaming(true);
       return;
@@ -1218,9 +1218,9 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
       await port.open({ baudRate: 115200 });
       setObdSource('serial');
       setObdStreaming(true);
-      setObdStatus('Connected to ELM327 via WebSerial (115200 baud) — streaming live PIDs.');
+      setObdStatus(t('Connected to ELM327 via WebSerial (115200 baud) — streaming live PIDs.'));
     } catch {
-      setObdStatus('ELM327 port selection cancelled — click Start Simulated 20 Hz to test live gauges.');
+      setObdStatus(t('ELM327 port selection cancelled — click Start Simulated 20 Hz to test live gauges.'));
     }
   };
 
@@ -1455,7 +1455,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
           ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(
-            'No accelerating WOT pull detected — load the 20 Hz WOT Pull or a CSV with RPM & Speed.',
+            t('No accelerating WOT pull detected — load the 20 Hz WOT Pull or a CSV with RPM & Speed.'),
             width / 2,
             height / 2,
           );
@@ -1520,7 +1520,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
         ctx.fillStyle = 'rgba(212, 212, 216, 0.6)';
         ctx.font = '10.5px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Engine Speed (RPM)', padL + plotW / 2, height - 2);
+        ctx.fillText(t('Engine Speed (RPM)'), padL + plotW / 2, height - 2);
 
         const toX = (rpm: number) => padL + ((rpm - rpmMin) / rpmSpan) * plotW;
         const toY = (v: number) => padT + (1 - Math.max(0, Math.min(1, v / maxVal))) * plotH;
@@ -1651,6 +1651,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
     dynoData,
     dynoHoverIdx,
     showCrank,
+    t,
   ]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -2239,7 +2240,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
                     value={ambientTempC}
                     onChange={(e) => setAmbientTempC(Number(e.target.value) || 20)}
                     className="w-12 px-1.5 py-0.5 rounded bg-[#0c0d10] border border-white/[0.08] text-zinc-100"
-                    title="Ambient Temp (°C)"
+                    title={t('Ambient Temp (°C)')}
                   />
                   <span>°C</span>
                   <input
@@ -2247,7 +2248,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
                     value={baroHpa}
                     onChange={(e) => setBaroHpa(Number(e.target.value) || 1013)}
                     className="w-14 px-1.5 py-0.5 rounded bg-[#0c0d10] border border-white/[0.08] text-zinc-100"
-                    title="Barometric Pressure (hPa)"
+                    title={t('Barometric Pressure (hPa)')}
                   />
                   <span>hPa</span>
                   <input
@@ -2255,7 +2256,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
                     value={humidityPct}
                     onChange={(e) => setHumidityPct(Number(e.target.value) || 40)}
                     className="w-12 px-1.5 py-0.5 rounded bg-[#0c0d10] border border-white/[0.08] text-zinc-100"
-                    title="Relative Humidity (%)"
+                    title={t('Relative Humidity (%)')}
                   />
                   <span>%RH</span>
                 </div>
@@ -2340,7 +2341,7 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
                   onClick={() => {
                     setObdSource('enet');
                     setObdStreaming(true);
-                    setObdStatus(`ENET telemetry bridge targeted at ${enetIp} (simulated 20 Hz stream active).`);
+                    setObdStatus(t('ENET telemetry bridge targeted at %@ (simulated 20 Hz stream active).', enetIp));
                   }}
                   className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs font-medium text-zinc-200 cursor-pointer"
                 >
@@ -2352,11 +2353,11 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
                 onClick={() => {
                   if (obdStreaming) {
                     setObdStreaming(false);
-                    setObdStatus(`Stopped (${obdRecorded.length} samples captured).`);
+                    setObdStatus(t('Stopped (%lld samples captured).', obdRecorded.length));
                   } else {
                     setObdSource('sim');
                     setObdStreaming(true);
-                    setObdStatus('Simulated 20 Hz Live OBD-II Stream active.');
+                    setObdStatus(t('Simulated 20 Hz Live OBD-II Stream active.'));
                   }
                 }}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer ${

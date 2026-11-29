@@ -699,15 +699,15 @@ export default function App() {
         const next = new Set(prev);
         if (next.has(item.id)) {
           next.delete(item.id);
-          showToast(`Unlocked: ${item.title}`);
+          showToast(t('Unlocked: %@', item.title));
         } else {
           next.add(item.id);
-          showToast(`Locked: ${item.title}`);
+          showToast(t('Locked: %@', item.title));
         }
         return next;
       });
     },
-    [showToast],
+    [showToast, t],
   );
 
   const handleToggleLockSelected = useCallback(() => {
@@ -721,15 +721,15 @@ export default function App() {
         const next = new Set(prev);
         if (next.has(key)) {
           next.delete(key);
-          showToast(`Removed favorite: ${item.title}`);
+          showToast(t('Removed favorite: %@', item.title));
         } else {
           next.add(key);
-          showToast(`Favorited: ${item.title}`);
+          showToast(t('Favorited: %@', item.title));
         }
         return next;
       });
     },
-    [showToast],
+    [showToast, t],
   );
 
   const handleToggleFavoriteSelected = useCallback(() => {
@@ -740,14 +740,14 @@ export default function App() {
     (item: XDFItem) => {
       setPinnedItemId((prev) => {
         if (prev === item.id) {
-          showToast(`Unpinned split: ${item.title}`);
+          showToast(t('Unpinned split: %@', item.title));
           return null;
         }
-        showToast(`Pinned for Split View: ${item.title}`);
+        showToast(t('Pinned for Split View: %@', item.title));
         return item.id;
       });
     },
-    [showToast],
+    [showToast, t],
   );
 
   const handleCycleChangedMap = useCallback(
@@ -755,7 +755,7 @@ export default function App() {
       if (!xdf) return;
       const changed = xdf.items.filter((it) => changedItemIds.has(it.id));
       if (changed.length === 0) {
-        showToast('No changed maps vs comparison BIN');
+        showToast(t('No changed maps vs comparison BIN'));
         return;
       }
       const curIdx = changed.findIndex((it) => it.id === selectedItemId);
@@ -765,9 +765,9 @@ export default function App() {
           : (curIdx + dir + changed.length) % changed.length;
       const target = changed[nextIdx];
       selectMapById(target.id);
-      showToast(`Changed map ${nextIdx + 1}/${changed.length}: ${target.title}`);
+      showToast(t('Changed map %lld/%lld: %@', nextIdx + 1, changed.length, target.title));
     },
-    [xdf, changedItemIds, selectedItemId, selectMapById, showToast],
+    [xdf, changedItemIds, selectedItemId, selectMapById, showToast, t],
   );
 
   const handleOpenXdfEditor = useCallback((targetItem: XDFItem | null, draft: Partial<XDFItem> | null = null) => {
@@ -796,9 +796,9 @@ export default function App() {
       setIdeTabs((prev) => (prev.includes(updatedItem.id) ? prev : [...prev, updatedItem.id]));
       setXdfEditorOpen(false);
       setXdfModalDraft(null);
-      showToast(`Saved XDF item: ${updatedItem.title}`);
+      showToast(t('Saved XDF item: %@', updatedItem.title));
     },
-    [showToast],
+    [showToast, t],
   );
 
   const handleDeleteXdfItem = useCallback(
@@ -819,9 +819,9 @@ export default function App() {
         next.delete(id);
         return next;
       });
-      showToast('Deleted item from XDF definition');
+      showToast(t('Deleted item from XDF definition'));
     },
-    [selectedItemId, showToast],
+    [selectedItemId, showToast, t],
   );
 
   const handleAddCategory = useCallback(
@@ -896,19 +896,19 @@ export default function App() {
             }
           }
         }
-        handleApplyPatches([...patches, ...mirrored], `${label} (+ mirrored to ${targetItem.title})`);
+        handleApplyPatches([...patches, ...mirrored], t('%@ (+ mirrored to %@)', label, targetItem.title));
         return;
       }
       handleApplyPatches(patches, label);
     },
-    [mirrorPinnedEdits, pinnedItem, selectedItem, bin, handleApplyPatches],
+    [mirrorPinnedEdits, pinnedItem, selectedItem, bin, handleApplyPatches, t],
   );
 
   const replaceBytesWithHistory = useCallback(
     (nextBytes: Uint8Array, description: string) => {
       const patches = computeByteDiffPatches(bin, nextBytes);
       if (patches.length === 0) {
-        showToast(`${description} (no byte changes)`);
+        showToast(t('%@ (no byte changes)', description));
         return;
       }
       if (nextBytes.length !== bin.length) {
@@ -934,7 +934,7 @@ export default function App() {
   const handleUndo = useCallback(() => {
     const stack = undoStackRef.current;
     if (stack.length === 0) {
-      showToast('Nothing to undo');
+      showToast(t('Nothing to undo'));
       return;
     }
     const last = stack[stack.length - 1];
@@ -949,13 +949,13 @@ export default function App() {
       return applyPatches(cur, inv);
     });
     setRedoStack((r) => [...r, last]);
-    showToast(`Undo: ${last.label}`);
-  }, [updateActiveBinBytes, showToast]);
+    showToast(t('Undo: %@', last.label));
+  }, [updateActiveBinBytes, showToast, t]);
 
   const handleRedo = useCallback(() => {
     const stack = redoStackRef.current;
     if (stack.length === 0) {
-      showToast('Nothing to redo');
+      showToast(t('Nothing to redo'));
       return;
     }
     const last = stack[stack.length - 1];
@@ -969,8 +969,8 @@ export default function App() {
       return applyPatches(cur, last.patches);
     });
     setUndoStack((u) => [...u, last]);
-    showToast(`Redo: ${last.label}`);
-  }, [updateActiveBinBytes, showToast]);
+    showToast(t('Redo: %@', last.label));
+  }, [updateActiveBinBytes, showToast, t]);
 
   const handleSaveSnapshot = useCallback(
     (name: string, note?: string) => {
@@ -983,9 +983,9 @@ export default function App() {
         note,
       };
       setSnapshots((prev) => [snap, ...prev]);
-      showToast(`Saved snapshot: ${snap.name}`);
+      showToast(t('Saved snapshot: %@', snap.name));
     },
-    [bin, compareBin, snapshots.length, showToast],
+    [bin, compareBin, snapshots.length, showToast, t],
   );
 
   const handleQuickSnapshot = useCallback(() => {
@@ -1001,15 +1001,15 @@ export default function App() {
         { id, address, label: label?.trim() || `Bookmark @ ${hex}`, color: '#0a84ff', createdAt: Date.now() },
         ...prev,
       ]);
-      showToast(`Bookmarked ${hex}`);
+      showToast(t('Bookmarked %@', hex));
     },
-    [showToast],
+    [showToast, t],
   );
 
   const handleClearBookmarks = useCallback(() => {
     setMarkers([]);
-    showToast('Cleared all bookmarks');
-  }, [showToast]);
+    showToast(t('Cleared all bookmarks'));
+  }, [showToast, t]);
 
   const handleAddCoreCandidate = useCallback(
     (cand: CoreMapCandidate, openEditor: boolean) => {
@@ -1029,21 +1029,21 @@ export default function App() {
           setSection('workspace');
           setWorkbenchMode('map');
         }
-        showToast(`Added ${item.title} to XDF`);
+        showToast(t('Added %@ to XDF', item.title));
         return { ...base, items: [item, ...base.items] };
       });
     },
-    [showToast],
+    [showToast, t],
   );
 
   const handleFixChecksums = useCallback(() => {
     const res = fixChecksums(bin, checksumProfileId);
     if (res.patches.length === 0) {
-      showToast('All checksums are already valid');
+      showToast(t('All checksums are already valid'));
       return;
     }
-    handleApplyPatches(res.patches, `Fixed ${res.fixedCount} checksum block(s)`);
-  }, [bin, checksumProfileId, handleApplyPatches, showToast]);
+    handleApplyPatches(res.patches, t('Fixed %lld checksum block(s)', res.fixedCount));
+  }, [bin, checksumProfileId, handleApplyPatches, showToast, t]);
 
   const handleResetMap = useCallback(
     (item: XDFItem) => {
@@ -1051,9 +1051,9 @@ export default function App() {
       const [start, end] = layoutByteRange(item.data);
       const next = compareBin.slice(start, end);
       const old = bin.slice(start, end);
-      handleApplyPatches([{ offset: start, old, next }], `Reset ${item.title} to comparison`);
+      handleApplyPatches([{ offset: start, old, next }], t('Reset %@ to comparison', item.title));
     },
-    [bin, compareBin, handleApplyPatches],
+    [bin, compareBin, handleApplyPatches, t],
   );
 
   const handleCopyMapFromSource = useCallback(
@@ -1068,7 +1068,7 @@ export default function App() {
         if (!doc || end > doc.bytes.length) return;
         const next = doc.bytes.slice(start, end);
         const old = bin.slice(start, end);
-        handleApplyPatches([{ offset: start, old, next }], `Copied ${item.title} from ${doc.name}`);
+        handleApplyPatches([{ offset: start, old, next }], t('Copied %@ from %@', item.title, doc.name));
         return;
       }
       if (source.kind === 'map' && typeof source.id === 'number' && xdf) {
@@ -1079,10 +1079,10 @@ export default function App() {
         if (len <= 0 || sStart + len > bin.length) return;
         const next = bin.slice(sStart, sStart + len);
         const old = bin.slice(start, start + len);
-        handleApplyPatches([{ offset: start, old, next }], `Copied ${srcItem.title} → ${item.title}`);
+        handleApplyPatches([{ offset: start, old, next }], t('Copied %@ → %@', srcItem.title, item.title));
       }
     },
-    [bin, openBins, xdf, handleResetMap, handleApplyPatches],
+    [bin, openBins, xdf, handleResetMap, handleApplyPatches, t],
   );
 
   const handleSwapBins = useCallback(() => {
@@ -1094,9 +1094,9 @@ export default function App() {
     const nextDoc = openBins.find((b) => b.id === prevCompare);
     if (nextDoc) {
       setOpenedSnapshot(nextDoc.bytes.slice());
-      showToast(`Swapped active BIN → ${nextDoc.name}`);
+      showToast(t('Swapped active BIN → %@', nextDoc.name));
     }
-  }, [activeBinId, compareBinId, openBins, showToast]);
+  }, [activeBinId, compareBinId, openBins, showToast, t]);
 
   const handleFiles = useCallback(
     async (files: FileList | File[], asCompare = false) => {
@@ -1108,7 +1108,7 @@ export default function App() {
         try {
           if (lower.endsWith('.mtproj')) {
             if (file.size > MAX_PROJECT_FILE_BYTES) {
-              showToast(`Failed to load ${file.name}: project file exceeds 128 MB limit.`);
+              showToast(t('Failed to load %@: project file exceeds 128 MB limit.', file.name));
               continue;
             }
             const text = await file.text();
@@ -1173,10 +1173,10 @@ export default function App() {
             setUndoStack([]);
             setSelectedItemId(proj.xdf?.items[0]?.id ?? null);
             setRedoStack([]);
-            showToast(`Opened project: ${file.name}`);
+            showToast(t('Opened project: %@', file.name));
           } else if (lower.endsWith('.ols') || lower.endsWith('.kp')) {
             if (file.size > MAX_BIN_FILE_BYTES) {
-              showToast(`Failed to load ${file.name}: binary definition exceeds 64 MB limit.`);
+              showToast(t('Failed to load %@: binary definition exceeds 64 MB limit.', file.name));
               continue;
             }
             const rawBuf = new Uint8Array(await file.arrayBuffer());
@@ -1199,12 +1199,12 @@ export default function App() {
                   setImportedHistory([]);
                   setRedoStack([]);
                   setChecksumProfileId(detectChecksumPlugin(embedded).id);
-                  extractedMsg = ` + extracted ${Math.round(embedded.length / 1024)} KB BIN`;
+                  extractedMsg = t(' + extracted %lld KB BIN', Math.round(embedded.length / 1024));
                   break;
                 }
               }
             }
-            showToast(`Loaded WinOLS definition: ${file.name} (${parsed.items.length} items${extractedMsg})`);
+            showToast(t('Loaded WinOLS definition: %@ (%lld items%@)', file.name, parsed.items.length, extractedMsg));
           } else if (
             lower.endsWith('.xdf') ||
             lower.endsWith('.xml') ||
@@ -1212,7 +1212,7 @@ export default function App() {
             lower.endsWith('.csv')
           ) {
             if (file.size > MAX_DEF_TEXT_BYTES) {
-              showToast(`Failed to load ${file.name}: definition file exceeds 32 MB limit.`);
+              showToast(t('Failed to load %@: definition file exceeds 32 MB limit.', file.name));
               continue;
             }
             const text = await file.text();
@@ -1220,10 +1220,10 @@ export default function App() {
             setXdf(parsed);
             setXdfName(file.name);
             setSelectedItemId(parsed.items[0]?.id ?? null);
-            showToast(`Loaded definition: ${file.name} (${parsed.items.length} items)`);
+            showToast(t('Loaded definition: %@ (%lld items)', file.name, parsed.items.length));
           } else {
             if (file.size > MAX_BIN_FILE_BYTES) {
-              showToast(`Failed to load ${file.name}: binary file exceeds 64 MB limit.`);
+              showToast(t('Failed to load %@: binary file exceeds 64 MB limit.', file.name));
               continue;
             }
             const rawBuf = new Uint8Array(await file.arrayBuffer());
@@ -1232,7 +1232,7 @@ export default function App() {
               setXdf(parsed);
               setXdfName(file.name);
               setSelectedItemId(parsed.items[0]?.id ?? null);
-              showToast(`Loaded WinOLS definition: ${file.name} (${parsed.items.length} items)`);
+              showToast(t('Loaded WinOLS definition: %@ (%lld items)', file.name, parsed.items.length));
               continue;
             }
             const buf = parseBinaryFile(file.name, rawBuf);
@@ -1240,7 +1240,7 @@ export default function App() {
             setOpenBins((prev) => [...prev, { id: newId, name: file.name, bytes: buf }]);
             if (asCompare) {
               setCompareBinId(newId);
-              showToast(`Added comparison BIN: ${file.name}`);
+              showToast(t('Added comparison BIN: %@', file.name));
             } else {
               setActiveBinId(newId);
               setOpenedSnapshot(buf.slice());
@@ -1249,15 +1249,19 @@ export default function App() {
               setRedoStack([]);
               const detected = detectChecksumPlugin(buf);
               setChecksumProfileId(detected.id);
-              showToast(`Loaded BIN: ${file.name} (${Math.round(buf.length / 1024)} KB)`);
+              showToast(t('Loaded %@ (%lld KB)', file.name, Math.round(buf.length / 1024)));
             }
           }
         } catch (err) {
-          showToast(err instanceof Error ? `Failed to load ${file.name}: ${err.message}` : `Failed to load ${file.name}`);
+          showToast(
+            err instanceof Error
+              ? t('Failed to load %@: %@', file.name, err.message)
+              : t('Failed to load %@', file.name),
+          );
         }
       }
     },
-    [bin.length, showToast],
+    [bin.length, showToast, t],
   );
 
   const handleSmartMergeFiles = useCallback(
@@ -1269,7 +1273,9 @@ export default function App() {
         const isBinaryDef = lower.endsWith('.ols') || lower.endsWith('.kp');
         const maxSize = isBinaryDef ? 64 * 1024 * 1024 : 32 * 1024 * 1024;
         if (file.size > maxSize) {
-          showToast(`Smart-Merge failed: ${file.name} exceeds ${Math.round(maxSize / (1024 * 1024))} MB limit.`);
+          showToast(
+            t('Smart-Merge failed: %@ exceeds %lld MB limit.', file.name, Math.round(maxSize / (1024 * 1024))),
+          );
           return;
         }
         const incoming = isBinaryDef
@@ -1279,24 +1285,30 @@ export default function App() {
           setXdf(incoming);
           setXdfName(file.name);
           setSelectedItemId(incoming.items[0]?.id ?? null);
-          showToast(`Loaded definition: ${file.name} (${incoming.items.length} items)`);
+          showToast(t('Loaded definition: %@ (%lld items)', file.name, incoming.items.length));
           return;
         }
         const merged = smartMergeDefinitions(xdf, incoming);
         setXdf(merged.document);
         showToast(
-          `Smart-merged ${file.name}: ${merged.updatedCount} updated, ${merged.addedCount} added, ${merged.preservedCount} preserved`,
+          t(
+            'Smart-merged %@: %lld updated, %lld added, %lld preserved',
+            file.name,
+            merged.updatedCount,
+            merged.addedCount,
+            merged.preservedCount,
+          ),
         );
       } catch (err) {
-        showToast(err instanceof Error ? `Smart-Merge failed: ${err.message}` : 'Smart-Merge failed');
+        showToast(err instanceof Error ? t('Smart-Merge failed: %@', err.message) : t('Smart-Merge failed'));
       }
     },
-    [xdf, showToast],
+    [xdf, showToast, t],
   );
 
   const handleRunAutoAlign = useCallback(() => {
     if (!xdf) {
-      showToast('Load a definition (XDF/A2L/OLS) before running Auto-Align');
+      showToast(t('Load a definition (XDF/A2L/OLS) before running Auto-Align'));
       return;
     }
     const sourceBin = compareBin ?? openedSnapshot;
@@ -1324,15 +1336,19 @@ export default function App() {
     if (shiftedCount > 0) {
       setAutoAlignBanner({ result: res, shiftedCount, dominantDelta });
       showToast(
-        `Auto-Align found ${shiftedCount} shifted map(s) (${res.summary.highCount} high confidence)`,
+        t('Auto-Align found %lld shifted map(s) (%lld high confidence)', shiftedCount, res.summary.highCount),
       );
     } else {
       setAutoAlignBanner(null);
       showToast(
-        `Auto-Align complete: definition already aligned (${res.summary.highCount}/${res.summary.total} high confidence)`,
+        t(
+          'Auto-Align complete: definition already aligned (%lld/%lld high confidence)',
+          res.summary.highCount,
+          res.summary.total,
+        ),
       );
     }
-  }, [xdf, compareBin, openedSnapshot, bin, showToast]);
+  }, [xdf, compareBin, openedSnapshot, bin, showToast, t]);
 
   const handleLoadDemoWorkspace = useCallback(() => {
     const demo = createMed17DemoBundle();
@@ -1353,14 +1369,14 @@ export default function App() {
     setRedoStack([]);
     setAutoAlignBanner(null);
     setAutoAlignConfidenceByItemId({});
-    showToast('Loaded MED17.5 Demo Workspace');
-  }, [showToast]);
+    showToast(t('Loaded MED17.5 Demo Workspace'));
+  }, [showToast, t]);
 
   const handleExportDefinition = useCallback(
     (format: DefinitionExportFormat, ext: string) => {
       setExportDefMenuOpen(false);
       if (!xdf) {
-        showToast('No XDF definition loaded to export');
+        showToast(t('No XDF definition loaded to export'));
         return;
       }
       const data = exportDefinition(xdf, format);
@@ -1381,9 +1397,9 @@ export default function App() {
       a.download = `${base}.${ext}`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`Exported ${a.download}`);
+      showToast(t('Exported %@', a.download));
     },
-    [xdf, xdfName, showToast],
+    [xdf, xdfName, showToast, t],
   );
 
   const handleSaveProject = useCallback(() => {
@@ -1430,7 +1446,7 @@ export default function App() {
     a.download = `${stripExt(binName || 'MacTuner')}.mtproj`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Saved project ${a.download}`);
+    showToast(t('Saved %@', a.download));
   }, [
     binName,
     bin,
@@ -1461,9 +1477,9 @@ export default function App() {
       xdf ?? null,
     );
     if (!printHtmlReport(html)) {
-      showToast('Unable to open print preview');
+      showToast(t('Unable to open print preview'));
     }
-  }, [binName, compareBin, compareName, bin, xdf, showToast]);
+  }, [binName, compareBin, compareName, bin, xdf, showToast, t]);
 
   const handleDownloadBin = useCallback(() => {
     const outName = binName.toLowerCase().endsWith('.bin') ? binName : `${stripExt(binName)}_tuned.bin`;
@@ -1475,8 +1491,8 @@ export default function App() {
     a.click();
     URL.revokeObjectURL(url);
     setExportReviewOpen(false);
-    showToast(`Exported ${outName} (${Math.round(bin.length / 1024)} KB)`);
-  }, [bin, binName, showToast]);
+    showToast(t('Exported %@ (%lld KB)', outName, Math.round(bin.length / 1024)));
+  }, [bin, binName, showToast, t]);
 
   const handleExportIntelHex = useCallback(() => {
     const hexText = exportIntelHex(bin);
@@ -1487,8 +1503,8 @@ export default function App() {
     a.download = `${stripExt(binName || 'MacTuner')}.hex`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Exported Intel HEX: ${a.download}`);
-  }, [bin, binName, showToast]);
+    showToast(t('Exported Intel HEX: %@', a.download));
+  }, [bin, binName, showToast, t]);
 
   const handleExportSRecord = useCallback(() => {
     const srecText = exportSRecord(bin);
@@ -1499,8 +1515,8 @@ export default function App() {
     a.download = `${stripExt(binName || 'MacTuner')}.s19`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Exported Motorola S-Record: ${a.download}`);
-  }, [bin, binName, showToast]);
+    showToast(t('Exported Motorola S-Record: %@', a.download));
+  }, [bin, binName, showToast, t]);
 
   const handleSplitHiLo = useCallback(() => {
     const { hi, lo } = splitHiLo(bin);
@@ -1516,8 +1532,10 @@ export default function App() {
     };
     triggerDownload(hi, `${base}_HI.bin`);
     window.setTimeout(() => triggerDownload(lo, `${base}_LO.bin`), 150);
-    showToast(`Exported HI (${Math.round(hi.length / 1024)} KB) & LO (${Math.round(lo.length / 1024)} KB) EPROM halves`);
-  }, [bin, binName, showToast]);
+    showToast(
+      t('Exported HI (%lld KB) & LO (%lld KB) EPROM halves', Math.round(hi.length / 1024), Math.round(lo.length / 1024)),
+    );
+  }, [bin, binName, showToast, t]);
 
   const handleJumpToHex = useCallback((address: number) => {
     setSection('workspace');
@@ -1530,28 +1548,33 @@ export default function App() {
     (range: [number, number]) => {
       const twins = findTwinMaps(bin, range, 5);
       if (twins.length === 0) {
-        showToast('No twin maps found for selection');
+        showToast(t('No twin maps found for selection'));
         return;
       }
       const first = twins[0];
       setJumpAddress(first.address);
       showToast(
-        `Found ${twins.length} twin map(s) — jumped to 0x${first.address.toString(16).toUpperCase()} (${Math.round(first.similarity * 100)}%)`,
+        t(
+          'Found %lld twin map(s) — jumped to 0x%@ (%lld%%)',
+          twins.length,
+          first.address.toString(16).toUpperCase(),
+          Math.round(first.similarity * 100),
+        ),
       );
     },
-    [bin, showToast],
+    [bin, showToast, t],
   );
 
   const handleAutoFixDiagnostic = useCallback(
     (finding: DiagnosticFinding) => {
       if (finding.address !== undefined) {
         handleJumpToHex(finding.address);
-        showToast(`Jumped to diagnostic: ${finding.title}`);
+        showToast(t('Jumped to diagnostic: %@', finding.title));
       } else if (finding.itemId !== undefined) {
         selectMapById(finding.itemId);
       }
     },
-    [handleJumpToHex, selectMapById, showToast],
+    [handleJumpToHex, selectMapById, showToast, t],
   );
 
   const handleDatalogOverlayChange = useCallback((overlay: DatalogOverlayState) => {
@@ -1803,7 +1826,7 @@ export default function App() {
         unitSystem={unitSystem}
         bottomDrawerOpen={bottomDrawerOpen}
         inspectorOpen={section === 'workspace' && !inspectorCollapsed}
-        onAbout={() => showToast(`MacTuner Studio v${APP_VERSION} — ECU & TCU Calibration Workbench`)}
+        onAbout={() => showToast(t('MacTuner Studio v%@ — ECU & TCU Calibration Workbench', APP_VERSION))}
         onCheckUpdates={() => {
           setUpdateModalOpen(true);
           void runUpdateCheck();
@@ -2091,7 +2114,7 @@ export default function App() {
               onClick={() => {
                 setXdf(autoAlignBanner.result.alignedDefinition);
                 setAutoAlignBanner(null);
-                showToast(`Applied Auto-Align shift to ${autoAlignBanner.shiftedCount} map(s)`);
+                showToast(t('Applied Auto-Align shift to %lld map(s)', autoAlignBanner.shiftedCount));
               }}
               className="rounded-md bg-[#0a84ff] px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-[#1e8fff] transition cursor-pointer"
             >
@@ -2188,7 +2211,7 @@ export default function App() {
               const old = bin.slice(cluster.start, cluster.end);
               handleApplyPatches(
                 [{ offset: cluster.start, old, next }],
-                `Copied diff 0x${cluster.start.toString(16).toUpperCase()} from Compare`,
+                t('Copied diff 0x%@ from Compare', cluster.start.toString(16).toUpperCase()),
               );
             }}
             onEditCandidateInXdfModal={(cand) => {
@@ -2201,7 +2224,7 @@ export default function App() {
                 next.add(candidateKey(cand));
                 return next;
               });
-              showToast(`Ignored candidate @ 0x${cand.address.toString(16).toUpperCase()}`);
+              showToast(t('Ignored candidate @ 0x%@', cand.address.toString(16).toUpperCase()));
             }}
           />
         )}
@@ -2240,7 +2263,7 @@ export default function App() {
                         setRedoStack([]);
                         setChecksumProfileId(detectChecksumPlugin(doc.bytes).id);
                       }}
-                      title="Click to activate as Left (L) BIN"
+                      title={t('Click to activate as Left (L) BIN')}
                       className="flex items-center gap-1 cursor-pointer"
                     >
                       {isL && (
@@ -2255,7 +2278,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setCompareBinId(isR ? null : doc.id)}
-                        title={isR ? 'Unset Compare (R)' : 'Set as Compare (R) BIN'}
+                        title={isR ? t('Unset Compare (R)') : t('Set as Compare (R) BIN')}
                         className="ml-0.5 rounded px-1 text-[9px] font-mono text-zinc-400 hover:bg-white/10 hover:text-amber-300 cursor-pointer"
                       >
                         {isR ? 'R✓' : 'R'}
@@ -2414,16 +2437,16 @@ export default function App() {
                           next.add(candidateKey(cand));
                           return next;
                         });
-                        showToast(`Ignored candidate @ 0x${cand.address.toString(16).toUpperCase()}`);
+                        showToast(t('Ignored candidate @ 0x%@', cand.address.toString(16).toUpperCase()));
                       }}
                       dismissedCandidateKeys={dismissedCandidateKeys}
                       onRestoreDismissed={() => {
                         setDismissedCandidateKeys(new Set());
-                        showToast('Restored all dismissed candidates');
+                        showToast(t('Restored all dismissed candidates'));
                       }}
                       onRescanCandidates={() => {
                         setCandidateScanNonce((n) => n + 1);
-                        showToast('Rescanned binary for map candidates');
+                        showToast(t('Rescanned binary for map candidates'));
                       }}
                       heatmapPalette={heatmapPalette}
                       onPatchBytes={handleApplySinglePatch}
@@ -2574,7 +2597,7 @@ export default function App() {
                     onAddExtraBin={(name, bytes) => {
                       const id = `bin-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
                       setOpenBins((prev) => [...prev, { id, name, bytes }]);
-                      showToast(`Added ${name} to open BINs`);
+                      showToast(t('Added %@ to open BINs', name));
                     }}
                     onOpenPairInHex={(baseBytes, cmpBytes, addr, bName, cName) => {
                       const bId = `pair-l-${Date.now()}`;
@@ -2643,7 +2666,7 @@ export default function App() {
                         setXdf(parsed);
                         setXdfName(`${entry.name}.xdf`);
                         setSelectedItemId(parsed.items[0]?.id ?? null);
-                        showToast(`Loaded reference XDF: ${entry.xdfTitle}`);
+                        showToast(t('Loaded reference XDF: %@', entry.xdfTitle));
                       }
                     }}
                     onCompareReferenceBin={(entry) => {
@@ -2651,7 +2674,7 @@ export default function App() {
                         const id = `ref-${Date.now()}`;
                         setOpenBins((prev) => [...prev, { id, name: entry.name, bytes: entry.bytes! }]);
                         setCompareBinId(id);
-                        showToast(`Comparing against reference: ${entry.name}`);
+                        showToast(t('Comparing against reference: %@', entry.name));
                       }
                     }}
                   />
@@ -2688,7 +2711,7 @@ export default function App() {
                     onSelectProfile={setChecksumProfileId}
                     snapshots={snapshots}
                     onSaveSnapshot={handleSaveSnapshot}
-                    onRestoreSnapshot={(snap) => replaceBytesWithHistory(snap.bytes, `Restored snapshot: ${snap.name}`)}
+                    onRestoreSnapshot={(snap) => replaceBytesWithHistory(snap.bytes, t('Restored snapshot: %@', snap.name))}
                     onDeleteSnapshot={(id) => setSnapshots((prev) => prev.filter((s) => s.id !== id))}
                     onSetCompareFromSnapshot={(snap) => {
                       const id = `snap-cmp-${snap.id}`;
@@ -2698,12 +2721,12 @@ export default function App() {
                           : [...prev, { id, name: `Snapshot: ${snap.name}`, bytes: snap.bytes }],
                       );
                       setCompareBinId(id);
-                      showToast(`Comparing against snapshot: ${snap.name}`);
+                      showToast(t('Comparing against snapshot: %@', snap.name));
                     }}
                     onAddSnapshotToMultiCompare={(snap) => {
                       setPendingCompareSlot({ id: snap.id, name: snap.name, bytes: snap.bytes });
                       setSection('compare');
-                      showToast(`Added snapshot "${snap.name}" to Multi-Compare`);
+                      showToast(t('Added snapshot "%@" to Multi-Compare', snap.name));
                     }}
                     onUpdateHistoryNote={(index, note) => {
                       if (index < importedHistory.length) {
@@ -3037,14 +3060,18 @@ export default function App() {
           setSelectedRange(range);
           handleJumpToHex(range[0]);
           showToast(
-            `Selected 0x${range[0].toString(16).toUpperCase()}..0x${range[1].toString(16).toUpperCase()}`,
+            t(
+              'Selected 0x%@..0x%@',
+              range[0].toString(16).toUpperCase(),
+              range[1].toString(16).toUpperCase(),
+            ),
           );
         }}
         onSetHexColumns={(cols) => {
           setHexCols(cols);
           setSection('workspace');
           setWorkbenchMode('hex');
-          showToast(`Hex-Diff column width set to ${cols}`);
+          showToast(t('Hex-Diff column width set to %lld', cols));
         }}
         onSwitchSection={(sec, mode) => {
           setSection(sec);
@@ -3055,7 +3082,7 @@ export default function App() {
         onSetLayoutMode={(m) => {
           setLayoutMode(m);
           if (m === 'ide') setBottomDrawerOpen(true);
-          showToast(`Layout: ${m.toUpperCase()}`);
+          showToast(t('Layout: %@', m.toUpperCase()));
         }}
         onToggleBottomDrawer={() => setBottomDrawerOpen((v) => !v)}
         onToggleInspector={() => setInspectorCollapsed((v) => !v)}
@@ -3069,11 +3096,11 @@ export default function App() {
         onPrint={handlePrintReport}
         onSetHeatmapPalette={(p) => {
           handleHeatmapPaletteChange(p);
-          showToast(`Heatmap palette: ${p}`);
+          showToast(t('Heatmap palette: %@', p));
         }}
         onSetUnitSystem={(u) => {
           setUnitSystem(u);
-          showToast(`Unit system: ${u}`);
+          showToast(t('Unit system: %@', u));
         }}
       />
 

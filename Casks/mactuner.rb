@@ -1,5 +1,5 @@
 cask "mactuner" do
-  version "4.1.4"
+  version "4.1.5"
   sha256 :no_check
 
   url "https://github.com/leonsuv/MacTuner/releases/download/v#{version}/MacTuner-#{version}.zip"

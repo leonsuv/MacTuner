@@ -137,8 +137,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       const end = Math.max(a, b);
       out.push({
         id: `range-${start}-${end}`,
-        label: `Select Range 0x${start.toString(16).toUpperCase()}..0x${end.toString(16).toUpperCase()}`,
-        subtitle: `${end - start + 1} bytes in Split Hex-Diff`,
+        label: t(
+          'Select Range %@..%@',
+          `0x${start.toString(16).toUpperCase()}`,
+          `0x${end.toString(16).toUpperCase()}`,
+        ),
+        subtitle: t('%lld bytes in Split Hex-Diff', end - start + 1),
         group: 'Jump',
         icon: <Binary className="h-4 w-4 text-sky-400" />,
         run: () => {
@@ -154,8 +158,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       const cols = Math.max(1, Math.min(32, parseInt(colsMatch[1], 10)));
       out.push({
         id: `cols-${cols}`,
-        label: `Set Hex-Diff Columns = ${cols}`,
-        subtitle: 'Change bytes-per-row width (1–32)',
+        label: t('Set Hex-Diff Columns = %lld', cols),
+        subtitle: t('Change bytes-per-row width (1–32)'),
         group: 'Jump',
         icon: <Columns2 className="h-4 w-4 text-amber-400" />,
         run: () => onSetHexColumns?.(cols),
@@ -168,8 +172,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       const addr = parseInt(hexMatch[1], 16);
       out.push({
         id: `jump-${addr}`,
-        label: `Jump to 0x${addr.toString(16).toUpperCase().padStart(5, '0')}`,
-        subtitle: 'Open in Split Hex-Diff Editor',
+        label: t('Jump to %@', `0x${addr.toString(16).toUpperCase().padStart(5, '0')}`),
+        subtitle: t('Open in Split Hex-Diff Editor'),
         group: 'Jump',
         icon: <Binary className="h-4 w-4 text-sky-400" />,
         run: () => onJumpAddress(addr),

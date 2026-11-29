@@ -136,7 +136,10 @@ function formatByteSize(bytes: number): string {
   return `${bytes} B`;
 }
 
-function guessDiffShapeBadge(spanBytes: number): string {
+function guessDiffShapeBadge(
+  spanBytes: number,
+  t: (key: string) => string,
+): string {
   if (spanBytes === 512) return '16×16?';
   if (spanBytes === 256) return '16×8?';
   if (spanBytes === 128) return '8×8?';
@@ -146,7 +149,7 @@ function guessDiffShapeBadge(spanBytes: number): string {
   if (spanBytes >= 16 && spanBytes <= 64 && spanBytes % 2 === 0) return '1D?';
   if (spanBytes <= 4) return 'Scalar?';
   if (spanBytes > 512 && spanBytes % 32 === 0) return '2D?';
-  return 'Block';
+  return t('Block');
 }
 
 function renderMapKindIcon(item: XDFItem): React.ReactNode {
@@ -283,14 +286,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       const catName =
         catId !== undefined && categoriesMap[catId]
           ? categoriesMap[catId]
-          : 'Uncategorized';
+          : t('Uncategorized');
       const list = groups.get(catName) ?? [];
       list.push(item);
       groups.set(catName, list);
     }
 
     return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [xdf, mapFilter, changedItemIds, favoriteIds, query, translationMode]);
+  }, [xdf, mapFilter, changedItemIds, favoriteIds, query, translationMode, t]);
 
   const filteredDiffs = useMemo(() => {
     if (!query) return diffClusters;
@@ -764,7 +767,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ) : (
               filteredDiffs.map((cluster, idx) => {
                 const span = Math.max(1, cluster.end - cluster.start);
-                const shapeBadge = guessDiffShapeBadge(span);
+                const shapeBadge = guessDiffShapeBadge(span, t);
                 const matchingMap = xdf?.items.find((it) => {
                   const [s, e] = layoutByteRange(it.data);
                   return cluster.start < e && cluster.end > s;
@@ -820,10 +823,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 const dims = `${cand.rows}×${cand.cols}`;
                 const evidenceLabel =
                   cand.hasHeaderProof
-                    ? 'Header'
+                    ? t('Header')
                     : cand.hasAxes
-                      ? 'Axes'
-                      : 'Pattern';
+                      ? t('Axes')
+                      : t('Pattern');
                 const evidenceCls =
                   cand.hasHeaderProof
                     ? 'bg-amber-500/15 text-amber-300'
@@ -832,7 +835,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       : 'bg-white/[0.08] text-zinc-300';
                 const subtitle =
                   cand.patternLabel ??
-                  `Bosch ${dims}${cand.hasAxes ? ' + Axes' : ''}${cand.hasDiff ? ' · Diff' : ''}`;
+                  `Bosch ${dims}${cand.hasAxes ? t(' + Axes') : ''}${cand.hasDiff ? t(' · Diff') : ''}`;
                 return (
                   <div
                     key={cand.id}

@@ -1658,16 +1658,16 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           { id: `bm_${Date.now()}_${address}`, address, label: cleanLabel },
         ]);
       }
-      showToast(`Bookmarked 0x${formatHexAddr(address)}`);
+      showToast(t('Bookmarked 0x%@', formatHexAddr(address)));
     },
-    [onAddBookmark, showToast],
+    [onAddBookmark, showToast, t],
   );
 
   const handleClearAllBookmarks = useCallback(() => {
     if (onClearBookmarks) onClearBookmarks();
     else setLocalBookmarks([]);
-    showToast('Cleared bookmarks');
-  }, [onClearBookmarks, showToast]);
+    showToast(t('Cleared bookmarks'));
+  }, [onClearBookmarks, showToast, t]);
 
   // Ignore & Restore candidate handlers
   const handleIgnoreCandidate = useCallback(
@@ -1682,31 +1682,31 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           return next;
         });
       }
-      showToast(`Ignored ${c.rows}×${c.cols} @ 0x${formatHexAddr(c.address)}`);
+      showToast(t('Ignored %lld×%lld @ 0x%@', c.rows, c.cols, formatHexAddr(c.address)));
     },
-    [onIgnoreCandidate, showToast],
+    [onIgnoreCandidate, showToast, t],
   );
 
   const handleRestoreDismissed = useCallback(() => {
     if (onRestoreDismissed) onRestoreDismissed();
     setLocalDismissed(new Set());
-    showToast('Restored dismissed candidates');
-  }, [onRestoreDismissed, showToast]);
+    showToast(t('Restored dismissed candidates'));
+  }, [onRestoreDismissed, showToast, t]);
 
   const handleRescan = useCallback(() => {
     if (onRescanCandidates) {
       onRescanCandidates();
-      showToast('Rescanning potential maps…');
+      showToast(t('Rescanning potential maps…'));
       return;
     }
     try {
       const found = core.scanMaps(bin);
       setRescannedCandidates(found);
-      showToast(`Found ${found.length} map candidates`);
+      showToast(t('Found %lld map candidates', found.length));
     } catch {
-      showToast('Rescan complete');
+      showToast(t('Rescan complete'));
     }
-  }, [bin, onRescanCandidates, showToast]);
+  }, [bin, onRescanCandidates, showToast, t]);
 
   // Prev / Next Diff navigation
   const jumpDiff = (dir: -1 | 1) => {
@@ -1778,8 +1778,8 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
     const slice = bin.subarray(selectedRange[0], selectedRange[1]);
     const hex = Array.from(slice, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
     void navigator.clipboard?.writeText(hex);
-    showToast(`Copied ${slice.length} B`);
-  }, [bin, selectedRange, showToast]);
+    showToast(t('Copied %@', `${slice.length} B`));
+  }, [bin, selectedRange, showToast, t]);
 
   const handleCopyFromCompare = useCallback(() => {
     if (!compareBin || !selectedRange || selectedRange[1] <= selectedRange[0]) return;
@@ -1806,9 +1806,9 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
         next[i] = ci >= 0 && ci < compareBin.length ? compareBin[ci] : bin[start + i];
       }
       applyPatch(start, next, `Copy row (${len} B) from Compare @ 0x${formatHexAddr(start)}`);
-      showToast(`Copied row 0x${formatHexAddr(start)} ← Compare`);
+      showToast(t('Copied row 0x%@ ← Compare', formatHexAddr(start)));
     },
-    [bin, compareBin, byteShift, rowBytes, compareShift, applyPatch, showToast],
+    [bin, compareBin, byteShift, rowBytes, compareShift, applyPatch, showToast, t],
   );
 
   const handleFillSelection = useCallback(
@@ -1882,7 +1882,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
     }
     applyPatch(start, next, `Set ${count} elem = ${parsed} @ 0x${formatHexAddr(start)}`);
     setEditPopoverOpen(false);
-    showToast(`Wrote ${parsed} to ${count} elem`);
+    showToast(t('Wrote %@ to %lld elem', String(parsed), count));
   }, [
     bin,
     selectedRange,
@@ -1893,6 +1893,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
     isSigned,
     applyPatch,
     showToast,
+    t,
   ]);
 
   const handleSelectWholeMap = useCallback(
@@ -2059,9 +2060,9 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
     const res = core.autoAlignCompareOffset(bin, compareBin, windowStartAddress, 32768);
     setCompareShift(res.offset);
     showToast(
-      `Auto-Sync: ${res.offset >= 0 ? '+' : ''}${res.offset} B (${Math.round(res.confidence * 100)}%)`,
+      t('Auto-Sync: %@ B (%lld%)', `${res.offset >= 0 ? '+' : ''}${res.offset}`, Math.round(res.confidence * 100)),
     );
-  }, [bin, compareBin, windowStartAddress, showToast]);
+  }, [bin, compareBin, windowStartAddress, showToast, t]);
 
   const hasSelection = selectedRange !== null && selectedRange[1] > selectedRange[0];
 
@@ -2157,7 +2158,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
               captureAnchorAddr();
               setWordFormat(e.target.value as HexWordFormat);
             }}
-            title="Word Data Format"
+            title={t('Word Data Format')}
             className="rounded-lg border border-white/[0.065] bg-[#101115] px-2 py-1 font-mono text-[11px] text-zinc-100 outline-none focus:border-[#0a84ff] cursor-pointer"
           >
             {WORD_FORMAT_OPTIONS.map((opt) => (
@@ -2192,7 +2193,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
             <button
               type="button"
               onClick={() => setIsSigned((s) => !s)}
-              title="Toggle Signed (±) / Unsigned"
+              title={t('Toggle Signed (±) / Unsigned')}
               className={`ml-0.5 rounded-[6px] px-1.5 py-0.5 transition-colors cursor-pointer ${
                 isSigned ? 'bg-[#0a84ff]/25 text-sky-200' : 'text-zinc-400 hover:text-zinc-200'
               }`}
@@ -2204,7 +2205,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           {/* Free Column Count (1–32, M / W keys) */}
           <div
             className="inline-flex items-center rounded-lg border border-white/[0.065] bg-[#101115] p-0.5 font-mono text-[11px]"
-            title="Columns per row (1–32 · shortcuts M / W)"
+            title={t('Columns per row (1–32 · shortcuts M / W)')}
           >
             <button
               type="button"
@@ -2224,7 +2225,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
               }}
               className="w-7 bg-transparent text-center text-zinc-100 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            <span className="pr-1 text-[10px] text-zinc-500">col</span>
+            <span className="pr-1 text-[10px] text-zinc-500">{t('col')}</span>
             <button
               type="button"
               onClick={() => updateColCount((c) => Math.min(32, c + 1))}
@@ -2237,7 +2238,10 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           {/* Byte Shift ([ / ] = word-aligned, Shift+[ / ] = ±1B odd-byte align) */}
           <div
             className="inline-flex items-center rounded-lg border border-white/[0.065] bg-[#101115] p-0.5 font-mono text-[11px]"
-            title={`Shift row start by ±${wordBytes}B (Shift-click or Shift+[ / ] for ±1B odd-byte align · click value to reset)`}
+            title={t(
+              'Shift row start by ±%lldB (Shift-click or Shift+[ / ] for ±1B odd-byte align · click value to reset)',
+              wordBytes,
+            )}
           >
             <button
               type="button"
@@ -2255,7 +2259,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
               className={`px-1 py-0.5 tabular-nums cursor-pointer ${
                 byteShift !== 0 ? 'font-semibold text-amber-300' : 'text-zinc-400 hover:text-zinc-200'
               }`}
-              title="Click to reset shift to +0B"
+              title={t('Click to reset shift to +0B')}
             >
               +{byteShift}B
             </button>
@@ -2279,8 +2283,8 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
               disabled={!compareBin}
               title={
                 compareBin
-                  ? 'Toggle Split / Single Pane'
-                  : 'Load a comparison BIN to enable Split Diff mode'
+                  ? t('Toggle Split / Single Pane')
+                  : t('Load a comparison BIN to enable Split Diff mode')
               }
               className={`inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 ${
                 !compareBin
@@ -3031,7 +3035,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleCopyRowFromCompare(address)}
-                                  title="Copy row from Compare (←)"
+                                  title={t('Copy row from Compare (←)')}
                                   className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#0a84ff]/20 text-[11px] font-bold text-sky-300 transition-colors hover:bg-[#0a84ff] hover:text-white cursor-pointer"
                                 >
                                   ←
@@ -3207,7 +3211,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                                   anchorY: e.clientY,
                                 });
                               }}
-                              title={`${xdf.title} — click to open in Table Editor`}
+                              title={t('XDF Map %@ — click to open in Table Editor', xdf.title)}
                               className="truncate rounded-md border border-[#0a84ff]/35 bg-[#0a84ff]/15 px-2 py-0.5 font-sans text-[10.5px] font-medium text-sky-200 transition-colors hover:bg-[#0a84ff]/28 cursor-pointer"
                             >
                               {xdf.title}
@@ -3224,7 +3228,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                                     anchorY: e.clientY,
                                   });
                                 }}
-                                title="Click to pin Mini-HUD preview & actions"
+                                title={t('Click to pin Mini-HUD preview & actions')}
                                 className="inline-flex min-w-0 items-center gap-1 truncate rounded-md border border-dashed border-amber-400/50 bg-amber-500/[0.12] px-1.5 py-0.5 font-sans text-[10.5px] font-medium text-amber-200 transition-colors hover:bg-amber-500/22 cursor-pointer"
                               >
                                 <Sparkles className="h-2.5 w-2.5 shrink-0 text-amber-400" />
@@ -3235,7 +3239,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onAddCandidateToXdf(cand, false)}
-                                title="Quick-add candidate to XDF (1-Click)"
+                                title={t('Quick-add candidate to XDF (1-Click)')}
                                 className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-amber-400/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/35 hover:text-white cursor-pointer"
                               >
                                 <Plus className="h-3 w-3" />
@@ -3352,7 +3356,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                                   }}
                                   className="rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-[#0a84ff]/50 hover:bg-[#0a84ff]/20 hover:text-sky-100 cursor-pointer"
                                 >
-                                  Disasm
+                                  {t('Disasm')}
                                 </button>
                               </div>
                               <div className="truncate font-mono text-[11px] text-zinc-300">
@@ -3396,7 +3400,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                         <button
                           type="button"
                           onClick={() => setDrawerAddress((prev) => Math.max(0, prev - 64))}
-                          title="Step back 64 bytes"
+                          title={t('Step back 64 bytes')}
                           className="rounded border border-white/[0.065] bg-white/[0.04] p-1 text-zinc-300 hover:bg-white/[0.08] cursor-pointer"
                         >
                           <ChevronLeft className="h-3 w-3" />
@@ -3408,7 +3412,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
                               Math.min(Math.max(0, bin.length - 4), prev + 64),
                             )
                           }
-                          title="Step forward 64 bytes"
+                          title={t('Step forward 64 bytes')}
                           className="rounded border border-white/[0.065] bg-white/[0.04] p-1 text-zinc-300 hover:bg-white/[0.08] cursor-pointer"
                         >
                           <ChevronRight className="h-3 w-3" />
@@ -3499,7 +3503,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
 
           {hasSelection && selectedRange ? (
             <span className="rounded-md border border-white/[0.065] bg-[#101115] px-2 py-0.5 text-amber-300">
-              Sel: 0x{formatHexAddr(selectedRange[0])}..0x{formatHexAddr(selectedRange[1])} (
+              {t('Sel:')} 0x{formatHexAddr(selectedRange[0])}..0x{formatHexAddr(selectedRange[1])} (
               {selectedRange[1] - selectedRange[0]} B)
             </span>
           ) : null}
@@ -3519,7 +3523,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
               type="button"
               disabled={!hasSelection}
               onClick={() => handleStepSelection(-1)}
-              title="Decrement selected word(s) by 1"
+              title={t('Decrement selected word(s) by 1')}
               className="rounded p-0.5 text-zinc-300 hover:bg-white/[0.1] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
             >
               <Minus className="h-3 w-3" />
@@ -3528,7 +3532,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
               type="button"
               disabled={!hasSelection}
               onClick={() => handleStepSelection(1)}
-              title="Increment selected word(s) by 1"
+              title={t('Increment selected word(s) by 1')}
               className="rounded p-0.5 text-zinc-300 hover:bg-white/[0.1] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
             >
               <Plus className="h-3 w-3" />
@@ -3802,7 +3806,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           onCopyAddress={() => {
             const hex = `0x${formatHexAddr(contextMenu.address)}`;
             void navigator.clipboard?.writeText(hex);
-            showToast(`Copied ${hex}`);
+            showToast(t('Copied %@', hex));
           }}
           onFindTwins={() => handleOpenTwins(selectedRange)}
           onFindXRefs={() => {
@@ -3827,7 +3831,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           }}
           onSetCols={(cols) => {
             updateColCount(Math.max(1, Math.min(32, cols)));
-            showToast(`Columns set to ${cols}`);
+            showToast(t('Columns set to %lld', cols));
           }}
           onSelectMapWithAxes={handleSelectMapWithAxes}
           onPreview3D={(range, cols) => {
@@ -3843,7 +3847,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
             if (!selectedRange || selectedRange[1] <= selectedRange[0]) return;
             const elems = Math.max(1, Math.min(32, Math.floor((selectedRange[1] - selectedRange[0]) / wordBytes)));
             updateColCount(elems);
-            showToast(`Columns set to ${elems}`);
+            showToast(t('Columns set to %lld', elems));
           }}
           onFillCustomByte={() => {
             setTwinsPopoverOpen(false);
@@ -3852,11 +3856,11 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           onAlignLeftAtAddress={(addr) => {
             const nextShift = addr % Math.max(1, rowBytes);
             setByteShift(nextShift);
-            showToast(`Aligned left @ 0x${formatHexAddr(addr)} (+${nextShift} B)`);
+            showToast(t('Aligned left @ 0x%@ (+%lld B)', formatHexAddr(addr), nextShift));
           }}
           onResetByteShift={() => {
             setByteShift(0);
-            showToast('Byte shift reset to +0 B');
+            showToast(t('Byte shift reset to +0 B'));
           }}
           onAddBookmark={(addr) => handleAddBookmarkAt(addr)}
         />

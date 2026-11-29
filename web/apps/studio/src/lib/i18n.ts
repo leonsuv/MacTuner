@@ -171,22 +171,35 @@ function lookupInLocale(locale: LocaleCode, key: string): string | undefined {
 function formatArgs(template: string, args: (string | number)[]): string {
   if (args.length === 0) return template;
 
-  // Replace indexed placeholders {0}, {1}, ... first if present
-  let result = template.replace(/\{(\d+)\}/g, (match, indexStr: string) => {
-    const idx = Number(indexStr);
-    return idx >= 0 && idx < args.length ? String(args[idx]) : match;
-  });
-
-  // Replace sequential printf / Apple format placeholders (%@, %lld, %d)
   let seqIdx = 0;
-  result = result.replace(/%(?:@|lld|d)/g, (match) => {
-    if (seqIdx < args.length) {
-      return String(args[seqIdx++]);
-    }
-    return match;
-  });
+  return template.replace(
+    /\{(\d+)\}|%(?:(\d+)\$)?(?:@|lld|ld|d|u|s|(\.\d+)?f)/g,
+    (match, braceIdxStr?: string, posIdxStr?: string, floatPrec?: string) => {
+      let val: string | number | undefined;
+      if (braceIdxStr !== undefined) {
+        const idx = Number(braceIdxStr);
+        if (idx >= 0 && idx < args.length) {
+          val = args[idx];
+        }
+      } else if (posIdxStr !== undefined) {
+        const idx = Number(posIdxStr) - 1;
+        if (idx >= 0 && idx < args.length) {
+          val = args[idx];
+        }
+      } else if (seqIdx < args.length) {
+        val = args[seqIdx++];
+      }
 
-  return result;
+      if (val === undefined) return match;
+      if (floatPrec) {
+        const num = typeof val === 'number' ? val : Number(val);
+        if (Number.isFinite(num)) {
+          return num.toFixed(Number(floatPrec.slice(1)));
+        }
+      }
+      return String(val);
+    },
+  );
 }
 
 export function translate(

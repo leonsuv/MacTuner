@@ -204,9 +204,9 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
         },
       ];
     });
-    setNotice(`Added "${externalSlotToAdd.name}" to multi-compare.`);
+    setNotice(t('Added "%@" to multi-compare.', externalSlotToAdd.name));
     onExternalSlotConsumed?.();
-  }, [externalSlotToAdd, onExternalSlotConsumed]);
+  }, [externalSlotToAdd, onExternalSlotConsumed, t]);
 
   const slots = useMemo<CompareSlot[]>(() => {
     const out: CompareSlot[] = [];
@@ -217,7 +217,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
         bytes: compareBin,
         color: SLOT_COLORS[1],
         removable: false,
-        role: 'Comparison',
+        role: t('Comparison'),
       });
     }
     out.push({
@@ -226,7 +226,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
       bytes: bin,
       color: SLOT_COLORS[0],
       removable: false,
-      role: 'Active',
+      role: t('Active'),
     });
     extraSlots.forEach((slot, idx) => {
       out.push({
@@ -235,11 +235,11 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
         bytes: slot.bytes,
         color: SLOT_COLORS[(idx + 2) % SLOT_COLORS.length],
         removable: true,
-        role: `Extra #${idx + 1}`,
+        role: t('Extra #%lld', idx + 1),
       });
     });
     return out;
-  }, [bin, binName, compareBin, compareName, extraSlots]);
+  }, [bin, binName, compareBin, compareName, extraSlots, t]);
 
   const baseIdx = useMemo(() => {
     const found = slots.findIndex((s) => s.id === baselineId);
@@ -271,7 +271,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
             const parsed = importDefinition(file.name, text);
             setCompareDef(parsed);
             setCompareDefName(file.name);
-            loadedDefNotice = `Loaded cross-definition: ${file.name} (${parsed.items.length} items)`;
+            loadedDefNotice = t('Loaded cross-definition: %@ (%lld items)', file.name, parsed.items.length);
           } catch (err) {
             skipped.push(`${file.name} (${err instanceof Error ? err.message : 'invalid definition'})`);
           }
@@ -304,19 +304,19 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
       }
       if (added.length > 0 && skipped.length > 0) {
         setNotice(
-          `Added ${added.length} binary file${added.length > 1 ? 's' : ''}. Skipped ${skipped.length}: ${skipped.join(', ')}.`,
+          t('Added %lld binary file(s). Skipped %lld: %@.', added.length, skipped.length, skipped.join(', ')),
         );
       } else if (added.length > 0) {
-        setNotice(`Added ${added.length} binary file${added.length > 1 ? 's' : ''} to multi-compare.`);
+        setNotice(t('Added %lld binary file(s) to multi-compare.', added.length));
       } else if (skipped.length > 0) {
         setNotice(
-          `${loadedDefNotice ? `${loadedDefNotice}. ` : ''}Skipped ${skipped.length} file${skipped.length > 1 ? 's' : ''}: ${skipped.join(', ')}.`,
+          `${loadedDefNotice ? `${loadedDefNotice}. ` : ''}${t('Skipped %lld file(s): %@.', skipped.length, skipped.join(', '))}`,
         );
       } else if (loadedDefNotice) {
         setNotice(loadedDefNotice);
       }
     },
-    [extraSlots.length, onAddExtraBin],
+    [extraSlots.length, onAddExtraBin, t],
   );
 
   // Quick synthetic Stage 2+ variant generator so users can immediately inspect 3-file comparison
@@ -363,7 +363,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
         { id: `sim-${Date.now()}`, name, bytes: patched },
       ]);
       onAddExtraBin?.(name, patched);
-      setNotice(`Generated ${name} (+7% boost, +9% torque, +3% rev limit) for 3-way comparison.`);
+      setNotice(t('Generated %@ (+7% boost, +9% torque, +3% rev limit) for 3-way comparison.', name));
     } else {
       // Flip a few calibration-region bytes for raw comparison
       const start = Math.min(0x10100, Math.max(0, variant.length - 64));
@@ -374,7 +374,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
       setExtraSlots((prev) => [...prev, { id: `sim-${Date.now()}`, name, bytes: variant }]);
       onAddExtraBin?.(name, variant);
     }
-  }, [bin, xdf, extraSlots.length, onAddExtraBin]);
+  }, [bin, xdf, extraSlots.length, onAddExtraBin, t]);
 
   const filteredItems = useMemo(() => {
     if (!xdf || !baseSlot) return [];
@@ -582,7 +582,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
                             },
                           ]);
                           setSnapshotMenuOpen(false);
-                          setNotice(`Added snapshot "${snap.name}" to multi-compare.`);
+                          setNotice(t('Added snapshot "%@" to multi-compare.', snap.name));
                         }}
                         className="w-full text-left px-3 py-2 hover:bg-white/[0.06] text-xs text-zinc-200 flex items-center justify-between gap-2 cursor-pointer"
                       >
@@ -601,7 +601,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
               onClick={() => {
                 if (onPortTune) onPortTune();
                 else if (onSwitchSection) onSwitchSection('discovery');
-                else setNotice('Open Discovery → Tune Porting to transfer deltas across versions.');
+                else setNotice(t('Open Discovery → Tune Porting to transfer deltas across versions.'));
               }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
               title={t('Port tune deltas to another software version')}
@@ -740,7 +740,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
                         setExtraSlots((prev) => prev.filter((s) => s.id !== slot.id))
                       }
                       className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
-                      title={`Remove ${slot.name}`}
+                      title={t('Remove %@', slot.name)}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -862,7 +862,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
                             <span
                               key={slot.id}
                               className="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 font-mono text-[9.5px] text-amber-300 truncate max-w-[120px]"
-                              title={`${slot.name}: ${changed} changed cells`}
+                              title={t('%@: %lld changed cells', slot.name, changed)}
                             >
                               {slot.name.replace(/\.bin$/i, '').slice(0, 10)}: {changed}
                             </span>
