@@ -51,7 +51,7 @@ Looking for a specific workflow on macOS? See the guides on **[TunerPro Alternat
 - **Split Hex-Diff &amp; Reverse Engineering:** 60-FPS virtualized Split &amp; Single Hex-Diff, right-side 2D Heatmap Bars, Live Mini-Heatmap HUD, 2D Waveform, structural map detection (*Header Proof*), word-aligned byte shifting, and **TriCore / PowerPC / C166 Disassembler + Code XREFs**.
 - **ECU/TCU Checksums, DTCs &amp; Preflight:** 11 built-in checksum plugins (**Bosch ME7, MED17/EDC17, MG1/MD1, BMW MEVD17.2, Siemens SIMOS, Continental SIMOS 18/19, SID208/305/310, Temic DQ250, DQ381/DQ500, DL501, CRC-32**), OEM DTC table switcher, Pre-Save Diff Review (`⌃⌘S`), Snapshots, and flash-tool export presets (KESS, KTAG, PCMFlash, Flex, CMDFlash, MPPS).
 - **Datalogging &amp; Virtual Road Dyno:** 20 Hz datalogger, CSV (VCDS, ME7Logger, MHD, BM3, Cobb) / `.adx` / `.ads` import, XY scatter, 4-cell bilinear heatmap tracing, Math Channels, and SAE J1349 Virtual Dyno (HP / Nm).
-- **Definitions &amp; Reports:** Built-in XDF editor, Shared-Axis Pool, Diagnostics &amp; Lint, Command Palette (`⌘K`), and standalone offline interactive HTML tune reports.
+- **Definitions, Plugins &amp; Reports:** Built-in XDF editor, Shared-Axis Pool, isolated Web Worker JS Plugin Sandbox &amp; `.mtrecipe` recipes, Diagnostics &amp; Lint, Command Palette (`⌘K`), and zero-script offline interactive HTML tune reports.
 - **25 Languages &amp; Local-First:** Automatic OS/browser language detection + top-right Language Chooser across all 25 languages, signed Tauri v2 auto-updater, and a 100% client-side **[Web App](https://mactuner.azendix.de/web/)** with zero telemetry and zero uploads.
 
 ---
@@ -59,7 +59,7 @@ Looking for a specific workflow on macOS? See the guides on **[TunerPro Alternat
 ## Install
 
 - **Web App (zero install):** Open **[mactuner.azendix.de/web](https://mactuner.azendix.de/web/)** — runs 100% locally in your browser.
-- **macOS (Universal Apple Silicon &amp; Intel):** Download `MacTuner-4.1.2.zip` from [**Releases**](../../releases/latest) and move `MacTuner.app` to `/Applications`, or install via Homebrew (`Casks/mactuner.rb`):
+- **macOS (Universal Apple Silicon &amp; Intel):** Download `MacTuner-4.1.3.zip` from [**Releases**](../../releases/latest) and move `MacTuner.app` to `/Applications`, or install via Homebrew (`Casks/mactuner.rb`):
   ```sh
   brew upgrade --cask mactuner
   ```
