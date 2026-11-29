@@ -358,6 +358,15 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   const [utilityNotice, setUtilityNotice] = useState<string | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (previewHtml === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewHtml(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewHtml]);
+
   // Padding & Inject Segment states
   const [padTargetSize, setPadTargetSize] = useState<number>(2_097_152);
   const [padFillByte, setPadFillByte] = useState<0xff | 0x00>(0xff);
@@ -2642,12 +2651,16 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
 
       {previewHtml !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-label="HTML Tune Report Preview"
+          onClick={() => setPreviewHtml(null)}
         >
-          <div className="w-full max-w-6xl h-[88vh] flex flex-col rounded-xl overflow-hidden bg-[#121317] border border-white/[0.1] shadow-2xl">
+          <div
+            className="w-full max-w-6xl h-[88vh] flex flex-col rounded-xl overflow-hidden bg-[#121317] border border-white/[0.1] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.08] bg-[#17181d]">
               <div className="flex items-center gap-2 text-xs font-semibold text-zinc-100">
                 <FileText className="w-4 h-4 text-[#5ac8fa]" />

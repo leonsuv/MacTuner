@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Binary,
@@ -126,6 +126,7 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
   const [dragState, setDragState] = useState<CurveDragState | null>(null);
   const [nearDraggable, setNearDraggable] = useState<boolean>(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menuPos, setMenuPos] = useState<{ left: number; top: number } | null>(null);
 
   const canEdit = Boolean(onEditCell && !isLocked);
 
@@ -137,6 +138,24 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
     maxY: 1,
     spanY: 1,
   });
+
+  // Clamp context menu within viewport (keeping top >= 76 to clear header)
+  useLayoutEffect(() => {
+    if (!contextMenu) {
+      setMenuPos(null);
+      return;
+    }
+    const el = contextMenuRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const margin = 8;
+    const minTop = 76;
+    const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+    const maxTop = Math.max(minTop, window.innerHeight - rect.height - margin);
+    const clampedLeft = Math.max(margin, Math.min(contextMenu.x, maxLeft));
+    const clampedTop = Math.max(minTop, Math.min(contextMenu.y, maxTop));
+    setMenuPos({ left: clampedLeft, top: clampedTop });
+  }, [contextMenu]);
 
   // Close context menu on outside click or Escape
   useEffect(() => {
@@ -883,8 +902,11 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
       {contextMenu && (
         <div
           ref={contextMenuRef}
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed z-50 w-48 rounded-xl glass-popover py-1.5 text-xs text-zinc-200 shadow-2xl"
+          style={{
+            left: menuPos?.left ?? Math.max(8, contextMenu.x),
+            top: menuPos?.top ?? Math.max(76, contextMenu.y),
+          }}
+          className="fixed z-[65] w-48 max-h-[calc(100vh-88px)] overflow-y-auto rounded-xl glass-popover py-1.5 text-xs text-zinc-200 shadow-2xl"
         >
           <button
             type="button"

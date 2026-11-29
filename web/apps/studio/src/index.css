@@ -50,12 +50,18 @@
 :root[data-theme='midnight'] body,
 :root[data-theme='midnight'] #root {
   background-color: #080d19;
+}
+
+:root[data-theme='midnight'] #root {
   filter: hue-rotate(-4deg) saturate(1.08);
 }
 
 :root[data-theme='contrast'] body,
 :root[data-theme='contrast'] #root {
   background-color: #000000;
+}
+
+:root[data-theme='contrast'] #root {
   filter: contrast(1.16);
 }
 

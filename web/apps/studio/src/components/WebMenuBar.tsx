@@ -304,7 +304,7 @@ export const WebMenuBar: React.FC<WebMenuBarProps> = (props) => {
     <div
       ref={barRef}
       role="menubar"
-      className="h-7 shrink-0 bg-[#0b0c0f] border-b border-white/[0.06] px-2.5 flex items-center gap-0.5 text-[11px] select-none relative z-50"
+      className="h-7 shrink-0 bg-[#0b0c0f] border-b border-white/[0.06] px-2.5 flex items-center gap-0.5 text-[11px] select-none relative z-[60]"
     >
       {menus.map((menu) => {
         const isOpen = openMenu === menu.id;
@@ -329,7 +329,7 @@ export const WebMenuBar: React.FC<WebMenuBarProps> = (props) => {
             {isOpen && (
               <div
                 role="menu"
-                className="glass-popover absolute left-0 top-full mt-0.5 min-w-[240px] max-h-[75vh] overflow-y-auto rounded-lg py-1 shadow-2xl border border-white/[0.1] bg-[#16181e]/95 backdrop-blur-xl z-50"
+                className="glass-popover absolute left-0 top-full mt-0.5 min-w-[240px] max-h-[calc(100vh-40px)] overflow-y-auto rounded-lg py-1 shadow-2xl border border-white/[0.1] bg-[#16181e]/95 backdrop-blur-xl z-[60]"
               >
                 {menu.items.map((entry, idx) => {
                   if (entry.kind === 'separator') {

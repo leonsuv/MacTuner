@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Columns3,
@@ -159,6 +159,8 @@ export const HexMiniHud: React.FC<HexMiniHudProps> = ({
 }) => {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   const activeLayout = xdfItem ? xdfItem.data : candidate ? candidate.layout : null;
 
@@ -394,6 +396,22 @@ export const HexMiniHud: React.FC<HexMiniHudProps> = ({
     }
   }, [stats, activeLayout, heatmapPalette]);
 
+  useLayoutEffect(() => {
+    if (!activeLayout || !cardRef.current || typeof window === 'undefined') return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rawLeft = anchorX + 18 + rect.width + 12 > vw ? anchorX - rect.width - 14 : anchorX + 18;
+    const clampedLeft = Math.max(12, Math.min(rawLeft, vw - rect.width - 12));
+    const rawTop = anchorY + 14 + rect.height + 12 > vh ? vh - rect.height - 12 : anchorY + 14;
+    const clampedTop = Math.max(76, Math.min(rawTop, vh - rect.height - 12));
+    setPos((prev) =>
+      prev && prev.left === clampedLeft && prev.top === clampedTop
+        ? prev
+        : { left: clampedLeft, top: clampedTop },
+    );
+  }, [activeLayout, anchorX, anchorY, pinned, stats.rows]);
+
   if (!activeLayout) return null;
 
   const isXdf = xdfItem !== null;
@@ -401,8 +419,16 @@ export const HexMiniHud: React.FC<HexMiniHudProps> = ({
   const cardH = (stats.rows === 1 ? 224 : 268) + (pinned ? 42 : 0);
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const left = anchorX + 18 + cardW > vw ? Math.max(12, anchorX - cardW - 14) : anchorX + 18;
-  const top = anchorY + 14 + cardH > vh ? Math.max(12, vh - cardH - 12) : anchorY + 14;
+  const fallbackLeft = Math.max(
+    12,
+    Math.min(anchorX + 18 + cardW + 12 > vw ? anchorX - cardW - 14 : anchorX + 18, vw - cardW - 12),
+  );
+  const fallbackTop = Math.max(
+    76,
+    Math.min(anchorY + 14 + cardH + 12 > vh ? vh - cardH - 12 : anchorY + 14, vh - cardH - 12),
+  );
+  const left = pos?.left ?? fallbackLeft;
+  const top = pos?.top ?? fallbackTop;
 
   const elemBytes = Math.max(1, Math.floor(activeLayout.bits / 8));
   const byteSize = activeLayout.rows * activeLayout.cols * elemBytes;
@@ -419,11 +445,12 @@ export const HexMiniHud: React.FC<HexMiniHudProps> = ({
 
   return (
     <div
+      ref={cardRef}
       style={{ left, top, width: cardW }}
       onMouseDown={(e) => {
         if (pinned) e.stopPropagation();
       }}
-      className={`glass-popover fixed z-40 rounded-xl p-3 text-zinc-100 ${
+      className={`glass-popover fixed z-40 max-h-[calc(100vh-88px)] overflow-y-auto rounded-xl p-3 text-zinc-100 ${
         pinned
           ? 'pointer-events-auto ring-1 ring-[#0a84ff]/55 shadow-[0_18px_48px_rgba(0,0,0,0.7)]'
           : 'pointer-events-none'

@@ -1854,7 +1854,7 @@ export default function App() {
       />
 
       {/* Top Native-Style Title & Workbench Bar */}
-      <header className="relative z-[60] flex h-11 shrink-0 items-center justify-between gap-1.5 border-b border-white/[0.065] bg-[#131418]/95 px-2.5 backdrop-blur-xl">
+      <header className="relative z-50 flex h-11 shrink-0 items-center justify-between gap-1.5 border-b border-white/[0.065] bg-[#131418]/95 px-2.5 backdrop-blur-xl">
         <div className="flex items-center gap-2 min-w-0 shrink">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-b from-[#2b95ff] to-[#0066dc] shadow-[0_2px_10px_rgba(10,132,255,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]">
             <Cpu className="h-3.5 w-3.5 text-white" />
@@ -1877,7 +1877,7 @@ export default function App() {
         </div>
 
         {/* Center Apple Pro Segmented Navigation (all 8 tabs visible at 1280x800 with zero clipping) */}
-        <nav className="flex items-center gap-0.5 rounded-full border border-white/[0.07] bg-white/[0.035] p-0.5 shrink-0">
+        <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/[0.07] bg-white/[0.035] p-0.5">
           {navItems.map((n) => {
             const active = section === n.id;
             return (
@@ -1885,7 +1885,7 @@ export default function App() {
                 key={n.id}
                 type="button"
                 onClick={() => setSection(n.id)}
-                className={`flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition-all shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1 rounded-full px-1.5 xl:px-2 py-1 text-[11px] font-medium transition-all shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#0a84ff] text-white shadow-[0_1px_8px_rgba(10,132,255,0.4)]'
                     : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'
@@ -3010,7 +3010,7 @@ export default function App() {
 
       {/* Drag & Drop File Overlay */}
       {isDraggingFile && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+        <div className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm">
           <div className="glass-card flex flex-col items-center gap-3 rounded-2xl px-10 py-8 text-center">
             <Upload className="h-10 w-10 text-sky-400" />
             <div className="text-base font-semibold text-white">{t('Open XDF, A2L/KP, BIN, Project, or Datalog')}</div>
@@ -3021,7 +3021,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="glass-popover fixed bottom-10 right-5 z-50 rounded-xl px-4 py-2 text-xs font-medium text-white">
+        <div className="glass-popover fixed bottom-10 right-5 z-[70] rounded-xl px-4 py-2 text-xs font-medium text-white">
           {toast}
         </div>
       )}

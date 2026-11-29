@@ -1230,6 +1230,39 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
 
   const dragAnchorRef = useRef<number | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const bookmarksPopoverRef = useRef<HTMLDivElement | null>(null);
+  const editPopoverRef = useRef<HTMLDivElement | null>(null);
+  const twinsPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!bookmarksOpen && !editPopoverOpen && !twinsPopoverOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (bookmarksOpen && bookmarksPopoverRef.current && !bookmarksPopoverRef.current.contains(target)) {
+        setBookmarksOpen(false);
+      }
+      if (editPopoverOpen && editPopoverRef.current && !editPopoverRef.current.contains(target)) {
+        setEditPopoverOpen(false);
+      }
+      if (twinsPopoverOpen && twinsPopoverRef.current && !twinsPopoverRef.current.contains(target)) {
+        setTwinsPopoverOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setBookmarksOpen(false);
+        setEditPopoverOpen(false);
+        setTwinsPopoverOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [bookmarksOpen, editPopoverOpen, twinsPopoverOpen]);
 
   const wordBytes = wordFormatBytes(wordFormat);
   const rowBytes = Math.max(1, colCount * wordBytes);
@@ -2378,7 +2411,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           ) : null}
 
           {/* Bookmark Menu Popover */}
-          <div className="relative">
+          <div ref={bookmarksPopoverRef} className="relative">
             <button
               type="button"
               onClick={() => setBookmarksOpen((v) => !v)}
@@ -2394,7 +2427,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
             </button>
 
             {bookmarksOpen ? (
-              <div className="glass-popover absolute right-0 top-full z-40 mt-1.5 w-68 rounded-xl p-2.5 text-zinc-100 shadow-2xl">
+              <div className="glass-popover absolute right-0 top-full z-40 mt-1.5 w-68 max-h-[65vh] overflow-y-auto rounded-xl p-2.5 text-zinc-100 shadow-2xl">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-zinc-200">{t('Bookmarks in Hex Dump')}</span>
                   <button
@@ -3503,7 +3536,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           </div>
 
           {/* Inline Edit… Popover Trigger */}
-          <div className="relative">
+          <div ref={editPopoverRef} className="relative">
             <button
               type="button"
               disabled={!hasSelection}
@@ -3627,7 +3660,7 @@ export const HexDiffCanvas: React.FC<HexDiffCanvasProps> = ({
           </button>
 
           {/* Inline Twins Results Popover */}
-          <div className="relative">
+          <div ref={twinsPopoverRef} className="relative">
             <button
               type="button"
               disabled={!hasSelection}

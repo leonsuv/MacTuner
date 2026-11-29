@@ -353,8 +353,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     e.preventDefault();
     e.stopPropagation();
     const x = Math.min(e.clientX, window.innerWidth - 220);
-    const y = Math.min(e.clientY, window.innerHeight - 310);
-    setContextMenu({ ...next, x: Math.max(8, x), y: Math.max(8, y) });
+    const menuH = 310;
+    const y = Math.max(76, Math.min(e.clientY, window.innerHeight - menuH - 12));
+    setContextMenu({ ...next, x: Math.max(8, x), y });
   };
 
   const totalMaps = xdf?.items.length ?? 0;
@@ -963,7 +964,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div
           ref={menuRef}
           style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="glass-popover fixed z-50 w-52 rounded-xl py-1 text-xs shadow-2xl border border-white/10"
+          className="glass-popover fixed z-[65] w-52 max-h-[calc(100vh-88px)] overflow-y-auto rounded-xl py-1 text-xs shadow-2xl border border-white/10"
         >
           {contextMenu.kind === 'map' && (
             <>

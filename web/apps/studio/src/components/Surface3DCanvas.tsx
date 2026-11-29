@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Binary,
   Box,
@@ -142,6 +142,7 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
   const [editMode, setEditMode] = useState<boolean>(false);
   const [pointDrag, setPointDrag] = useState<PointDragState | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menuPos, setMenuPos] = useState<{ left: number; top: number } | null>(null);
 
   const canEdit = Boolean(onEditCell && !isLocked);
   const hasDatalogPoints = Boolean(datalogPoints && datalogPoints.length > 0);
@@ -175,6 +176,24 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
   const zoomOut = useCallback(() => {
     setZoom((z) => Math.max(0.5, z * 0.85));
   }, []);
+
+  // Clamp context menu within viewport (keeping top >= 76 to clear header)
+  useLayoutEffect(() => {
+    if (!contextMenu) {
+      setMenuPos(null);
+      return;
+    }
+    const el = contextMenuRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const margin = 8;
+    const minTop = 76;
+    const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+    const maxTop = Math.max(minTop, window.innerHeight - rect.height - margin);
+    const clampedLeft = Math.max(margin, Math.min(contextMenu.x, maxLeft));
+    const clampedTop = Math.max(minTop, Math.min(contextMenu.y, maxTop));
+    setMenuPos({ left: clampedLeft, top: clampedTop });
+  }, [contextMenu]);
 
   // Close context menu on outside click or Escape
   useEffect(() => {
@@ -1106,8 +1125,11 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
       {contextMenu && (
         <div
           ref={contextMenuRef}
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed z-50 w-52 rounded-xl glass-popover py-1.5 text-xs text-zinc-200 shadow-2xl"
+          style={{
+            left: menuPos?.left ?? Math.max(8, contextMenu.x),
+            top: menuPos?.top ?? Math.max(76, contextMenu.y),
+          }}
+          className="fixed z-[65] w-52 max-h-[calc(100vh-88px)] overflow-y-auto rounded-xl glass-popover py-1.5 text-xs text-zinc-200 shadow-2xl"
         >
           <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             {t('Camera View')}

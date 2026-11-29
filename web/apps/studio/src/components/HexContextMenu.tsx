@@ -187,7 +187,7 @@ export const HexContextMenu: React.FC<HexContextMenuProps> = ({
       role="menu"
       style={{ left: pos.left, top: pos.top }}
       onContextMenu={(e) => e.preventDefault()}
-      className="glass-popover fixed z-50 w-72 max-h-[80vh] overflow-y-auto select-none rounded-xl p-1.5 text-zinc-100"
+      className="glass-popover fixed z-[65] w-72 max-h-[80vh] overflow-y-auto select-none rounded-xl p-1.5 text-zinc-100"
     >
       {/* Header badge */}
       <div className="mb-1 flex items-center justify-between border-b border-white/[0.065] px-2.5 py-1.5">

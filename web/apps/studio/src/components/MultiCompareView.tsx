@@ -155,8 +155,27 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
   onExternalSlotConsumed,
 }) => {
   const { t } = useI18n();
+  const snapshotMenuRef = useRef<HTMLDivElement | null>(null);
   const [extraSlots, setExtraSlots] = useState<ExtraSlot[]>([]);
   const [snapshotMenuOpen, setSnapshotMenuOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!snapshotMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (snapshotMenuRef.current && !snapshotMenuRef.current.contains(e.target as Node)) {
+        setSnapshotMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSnapshotMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [snapshotMenuOpen]);
   const [baselineId, setBaselineId] = useState<string>(compareBin ? 'compare' : 'active');
   const [mode, setMode] = useState<CompareDisplayMode>('values');
   const [onlyChanged, setOnlyChanged] = useState<boolean>(true);
@@ -538,7 +557,7 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
 
           <div className="flex items-center gap-2 flex-wrap">
             {snapshots.length > 0 && (
-              <div className="relative">
+              <div ref={snapshotMenuRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setSnapshotMenuOpen((v) => !v)}

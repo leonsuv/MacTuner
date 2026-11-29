@@ -795,8 +795,8 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
     const menuW = 224;
     const menuH = 420;
     const x = Math.min(e.clientX, window.innerWidth - menuW - 8);
-    const y = Math.min(e.clientY, window.innerHeight - menuH - 8);
-    setCellCtxMenu({ x: Math.max(8, x), y: Math.max(8, y), cell });
+    const y = Math.max(76, Math.min(e.clientY, window.innerHeight - menuH - 12));
+    setCellCtxMenu({ x: Math.max(8, x), y, cell });
   };
 
   const handleCellMouseEnter = (cell: Cell) => {
@@ -3709,7 +3709,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
         <div
           ref={ctxMenuRef}
           style={{ left: cellCtxMenu.x, top: cellCtxMenu.y }}
-          className="fixed z-50 w-56 rounded-xl glass-popover py-1.5 text-xs text-zinc-200 shadow-2xl"
+          className="fixed z-[65] w-56 max-h-[calc(100vh-88px)] overflow-y-auto rounded-xl glass-popover py-1.5 text-xs text-zinc-200 shadow-2xl"
         >
           {/* Quick +/- % and Step grid */}
           <div className="px-2 pb-1.5 grid grid-cols-3 gap-1">
