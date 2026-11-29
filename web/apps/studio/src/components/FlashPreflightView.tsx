@@ -34,6 +34,7 @@ import {
   Undo2,
   Upload,
   Wrench,
+  X,
 } from 'lucide-react';
 import {
   BinCodec,
@@ -60,6 +61,7 @@ import {
   verifyChecksums,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
+import { printHtmlReport } from '../lib/printReport';
 
 export interface ChecksumBlock {
   id: string;
@@ -229,6 +231,7 @@ export interface FlashPreflightViewProps {
   onJumpToHex?: (addr: number) => void;
   onSelectMap?: (id: number) => void;
   historyEntries?: EditHistoryItem[];
+  undoCount?: number;
   onUndo?: () => void;
   selectedProfileId?: string;
   onSelectProfile?: (profileId: string) => void;
@@ -330,6 +333,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   onJumpToHex,
   onSelectMap,
   historyEntries = [],
+  undoCount,
   onUndo,
   selectedProfileId,
   onSelectProfile,
@@ -352,6 +356,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     `0x${Math.min(bytes.length, 0x30000).toString(16).toUpperCase()}`,
   );
   const [utilityNotice, setUtilityNotice] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
   // Padding & Inject Segment states
   const [padTargetSize, setPadTargetSize] = useState<number>(2_097_152);
@@ -717,6 +722,11 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   };
 
   const handleInjectSegment = async (file: File) => {
+    const MAX_SEGMENT_BYTES = 64 * 1024 * 1024;
+    if (file.size > MAX_SEGMENT_BYTES) {
+      setUtilityNotice(`Inject failed: "${file.name}" exceeds the 64 MB file size limit.`);
+      return;
+    }
     const off = parseHexOrDec(injectOffsetHex);
     const raw = new Uint8Array(await file.arrayBuffer());
     const seg = parseBinaryFile(file.name, raw);
@@ -987,10 +997,25 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   );
 
   const handleExportHistoryCsv = () => {
+    const neutralizeFormula = (s: string): string => {
+      if (!s) return s;
+      const lead = s[0];
+      if (lead === '\t' || lead === '\r' || lead === '\n') {
+        return `'${s}`;
+      }
+      const trimmed = s.trimStart();
+      const first = trimmed[0];
+      if (first === '=' || first === '+' || first === '-' || first === '@') {
+        if ((first === '+' || first === '-') && /^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) return s;
+        return `'${s}`;
+      }
+      return s;
+    };
     const header = 'Step,Label,PatchedBytes,Timestamp';
     const rows = historyEntries.map((e, i) => {
       const ts = e.timestamp ? new Date(e.timestamp).toISOString() : '';
-      const escaped = `"${e.label.replace(/"/g, '""')}"`;
+      const safeLabel = neutralizeFormula(e.label);
+      const escaped = `"${safeLabel.replace(/"/g, '""')}"`;
       return `${i + 1},${escaped},${e.bytes},${ts}`;
     });
     const outName = `${fileName.replace(/\.bin$/i, '')}_edit_history.csv`;
@@ -1019,21 +1044,12 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       baselineBytes,
       xdf ?? null,
     );
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(url), 15000);
+    setPreviewHtml(html);
   };
 
   const handlePrintPdfReport = () => {
     const html = generateHtmlReport(fileName, compareName, bytes, baselineBytes, xdf ?? null);
-    const win = window.open('', '_blank');
-    if (win) {
-      win.document.write(html);
-      win.document.close();
-      win.focus();
-      window.setTimeout(() => win.print(), 250);
-    }
+    printHtmlReport(html);
   };
 
   const handleDownloadTxtChangelog = () => {
@@ -2271,7 +2287,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
               {onUndo && (
                 <button
                   type="button"
-                  disabled={historyEntries.length === 0}
+                  disabled={(undoCount ?? historyEntries.length) === 0}
                   onClick={onUndo}
                   className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0a84ff] hover:bg-[#1e8fff] disabled:opacity-35 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-[0_2px_10px_rgba(10,132,255,0.3)] cursor-pointer"
                 >
@@ -2341,7 +2357,9 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                 const matchedItem = xdf?.items.find((it) =>
                   entry.label.toLowerCase().includes(it.title.toLowerCase()),
                 );
-                const noteText = localHistoryNotes[origIdx] ?? entry.note ?? '';
+                const noteText = onUpdateHistoryNote
+                  ? (entry.note ?? '')
+                  : (localHistoryNotes[origIdx] ?? entry.note ?? '');
                 const isEditingNote = editingNoteIdx === origIdx;
                 return (
                   <div
@@ -2407,11 +2425,15 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                               className="flex-1 max-w-xs px-2 py-1 rounded bg-[#17181d] border border-[#0a84ff]/50 text-xs text-zinc-100 focus:outline-none"
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
-                                  setLocalHistoryNotes((prev) => ({
-                                    ...prev,
-                                    [origIdx]: editingNoteDraft.trim(),
-                                  }));
-                                  onUpdateHistoryNote?.(origIdx, editingNoteDraft.trim());
+                                  const trimmed = editingNoteDraft.trim();
+                                  if (onUpdateHistoryNote) {
+                                    onUpdateHistoryNote(origIdx, trimmed);
+                                  } else {
+                                    setLocalHistoryNotes((prev) => ({
+                                      ...prev,
+                                      [origIdx]: trimmed,
+                                    }));
+                                  }
                                   setEditingNoteIdx(null);
                                 } else if (e.key === 'Escape') {
                                   setEditingNoteIdx(null);
@@ -2421,11 +2443,15 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                setLocalHistoryNotes((prev) => ({
-                                  ...prev,
-                                  [origIdx]: editingNoteDraft.trim(),
-                                }));
-                                onUpdateHistoryNote?.(origIdx, editingNoteDraft.trim());
+                                const trimmed = editingNoteDraft.trim();
+                                if (onUpdateHistoryNote) {
+                                  onUpdateHistoryNote(origIdx, trimmed);
+                                } else {
+                                  setLocalHistoryNotes((prev) => ({
+                                    ...prev,
+                                    [origIdx]: trimmed,
+                                  }));
+                                }
                                 setEditingNoteIdx(null);
                               }}
                               className="px-2 py-1 rounded bg-[#0a84ff] text-white text-[11px] font-semibold cursor-pointer"
@@ -2452,7 +2478,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                       <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 font-mono tabular-nums text-[11px] font-semibold text-amber-300">
                         {entry.bytes.toLocaleString()} B
                       </span>
-                      {isLatest && onUndo && (
+                      {isLatest && onUndo && (undoCount ?? historyEntries.length) > 0 && (
                         <button
                           type="button"
                           onClick={onUndo}
@@ -2610,6 +2636,48 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                 <span>{t('Zero external CDN dependencies — opens offline anywhere')}</span>
               </li>
             </ul>
+          </div>
+        </div>
+      )}
+
+      {previewHtml !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="HTML Tune Report Preview"
+        >
+          <div className="w-full max-w-6xl h-[88vh] flex flex-col rounded-xl overflow-hidden bg-[#121317] border border-white/[0.1] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.08] bg-[#17181d]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-100">
+                <FileText className="w-4 h-4 text-[#5ac8fa]" />
+                <span>{t('HTML Tune Report Preview')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadHtmlReport}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0a84ff] hover:bg-[#1e8fff] text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{t('Download HTML')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewHtml(null)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t('Close')}</span>
+                </button>
+              </div>
+            </div>
+            <iframe
+              sandbox=""
+              srcDoc={previewHtml}
+              title="HTML Tune Report Preview"
+              className="w-full flex-1 bg-[#0b0e14] border-0"
+            />
           </div>
         </div>
       )}

@@ -22,6 +22,8 @@ import {
   DtcEntry,
   DtcScanResult,
   IDENTITY_SCALING,
+  MtPatchCellChange,
+  MtPatchItem,
   MtPatchPackage,
   Patch,
   PortingMatch,
@@ -37,6 +39,7 @@ import {
   extractMtPatch,
   identifyECU,
   parseBinaryFile,
+  safeJsonParse,
   scanDtcs,
   toggleDtc,
 } from '@mactuner/core';
@@ -660,7 +663,14 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     }
   };
 
+  const MAX_TARGET_BIN_BYTES = 64 * 1024 * 1024;
+  const MAX_MTPATCH_BYTES = 16 * 1024 * 1024;
+
   const handleLoadTargetBinForXdfPort = async (file: File) => {
+    if (file.size > MAX_TARGET_BIN_BYTES) {
+      setPortedMessage(`Target BIN "${file.name}" exceeds the 64 MB size limit.`);
+      return;
+    }
     const raw = new Uint8Array(await file.arrayBuffer());
     const parsed = parseBinaryFile(file.name, raw);
     setTargetBin(parsed);
@@ -731,7 +741,6 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     if (selected.length === 0) return;
 
     const out = new Uint8Array(tgt);
-    let patchedBytes = 0;
 
     for (const cl of selected) {
       const tStart = cl.targetStart!;
@@ -751,18 +760,13 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
           nextVal = orig > 0 ? Math.round(curTgt * (mod / orig)) : curTgt + (mod - orig);
         }
         out[tIdx] = Math.max(0, Math.min(255, Math.round(nextVal)));
-        patchedBytes++;
       }
     }
 
-    if (onReplaceBytes) {
-      onReplaceBytes(out, `2-Anchor Content Port (${selected.length} clusters, ${patchedBytes} B)`);
-      setPortedMessage(`Applied ${selected.length} ported cluster(s) (${patchedBytes} B) to active BIN.`);
-    } else {
-      const base = (cpTargetName || 'target').replace(/\.bin$/i, '');
-      triggerDownload(out, `${base}-content-ported.bin`);
-      setPortedMessage(`Downloaded ${base}-content-ported.bin (${patchedBytes} B patched).`);
-    }
+    const base = (cpTargetName || 'target').replace(/\.bin$/i, '');
+    const filename = `${base}-content-ported.bin`;
+    triggerDownload(out, filename, 'application/octet-stream');
+    setPortedMessage(`Downloaded ${filename} (${selected.length} changed blocks ported)`);
   };
 
   // --- Batch Tuner (.mtpatch) handlers ---
@@ -786,14 +790,145 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   };
 
   const handleLoadMtPatchFile = async (file: File) => {
+    if (file.size > MAX_MTPATCH_BYTES) {
+      setBatchNotice(`Patch file "${file.name}" exceeds the 16 MB size limit.`);
+      return;
+    }
     try {
-      const parsed = JSON.parse(await file.text()) as MtPatchPackage;
-      if (!parsed || parsed.format !== 'mactuner-patch-v1' || !Array.isArray(parsed.items)) {
+      const parsed = safeJsonParse<Partial<MtPatchPackage>>(await file.text());
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        parsed.format !== 'mactuner-patch-v1' ||
+        typeof parsed.name !== 'string' ||
+        !Array.isArray(parsed.items)
+      ) {
         setBatchNotice(`Invalid .mtpatch file "${file.name}".`);
         return;
       }
-      setLoadedPatch(parsed);
-      setBatchNotice(`Loaded "${parsed.name}" (${parsed.items.length} map patch(es)).`);
+
+      const MAX_PATCH_ITEMS = 4096;
+      const MAX_CHANGES_PER_ITEM = 65536;
+      const validateChanges = (arr: unknown): MtPatchCellChange[] => {
+        if (!Array.isArray(arr)) return [];
+        const out: MtPatchCellChange[] = [];
+        const lim = Math.min(arr.length, MAX_CHANGES_PER_ITEM);
+        for (let i = 0; i < lim; i++) {
+          const ch = arr[i] as Record<string, unknown> | null;
+          if (!ch || typeof ch !== 'object') continue;
+          const r = ch.r;
+          const c = ch.c;
+          const oldValue = ch.oldValue;
+          const newValue = ch.newValue;
+          const delta = ch.delta;
+          const percent = ch.percent;
+          if (
+            typeof r !== 'number' || !Number.isInteger(r) || r < 0 || r >= 1024 ||
+            typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c >= 1024 ||
+            typeof oldValue !== 'number' || !Number.isFinite(oldValue) ||
+            typeof newValue !== 'number' || !Number.isFinite(newValue) ||
+            typeof delta !== 'number' || !Number.isFinite(delta) ||
+            (percent !== null && (typeof percent !== 'number' || !Number.isFinite(percent)))
+          ) {
+            continue;
+          }
+          out.push({ r, c, oldValue, newValue, delta, percent });
+        }
+        return out;
+      };
+
+      const validateAxisLayout = (raw: unknown): DataLayout | undefined => {
+        if (!raw || typeof raw !== 'object') return undefined;
+        const l = raw as Record<string, unknown>;
+        const address = l.address;
+        const rows = l.rows;
+        const cols = l.cols;
+        const bits = l.bits;
+        if (
+          typeof address !== 'number' || !Number.isInteger(address) || address < 0 ||
+          typeof rows !== 'number' || !Number.isInteger(rows) || rows < 1 || rows > 1024 ||
+          typeof cols !== 'number' || !Number.isInteger(cols) || cols < 1 || cols > 1024 ||
+          (bits !== 8 && bits !== 16 && bits !== 32 && bits !== 64) ||
+          typeof l.signed !== 'boolean' ||
+          typeof l.lsbFirst !== 'boolean' ||
+          typeof l.isFloat !== 'boolean' ||
+          typeof l.columnMajor !== 'boolean'
+        ) {
+          return undefined;
+        }
+        return {
+          address,
+          rows,
+          cols,
+          bits,
+          signed: l.signed,
+          lsbFirst: l.lsbFirst,
+          isFloat: l.isFloat,
+          columnMajor: l.columnMajor,
+        };
+      };
+
+      const validItems: MtPatchItem[] = [];
+      for (const rawItem of parsed.items.slice(0, MAX_PATCH_ITEMS)) {
+        if (!rawItem || typeof rawItem !== 'object') continue;
+        const it = rawItem as Partial<MtPatchItem>;
+        if (
+          typeof it.title !== 'string' ||
+          typeof it.address !== 'number' || !Number.isInteger(it.address) || it.address < 0 ||
+          typeof it.rows !== 'number' || !Number.isInteger(it.rows) || it.rows < 1 || it.rows > 1024 ||
+          typeof it.cols !== 'number' || !Number.isInteger(it.cols) || it.cols < 1 || it.cols > 1024 ||
+          typeof it.bits !== 'number' || !Number.isInteger(it.bits) || it.bits < 8 || it.bits > 64 ||
+          typeof it.signed !== 'boolean' ||
+          typeof it.lsbFirst !== 'boolean' ||
+          typeof it.isFloat !== 'boolean' ||
+          typeof it.equation !== 'string' ||
+          typeof it.units !== 'string' ||
+          typeof it.decimals !== 'number' || !Number.isInteger(it.decimals) || it.decimals < 0 || it.decimals > 12 ||
+          !Array.isArray(it.changes)
+        ) {
+          continue;
+        }
+        const changes = validateChanges(it.changes);
+        const xAxisLayout = validateAxisLayout(it.xAxisLayout);
+        const yAxisLayout = validateAxisLayout(it.yAxisLayout);
+        validItems.push({
+          ...(typeof it.itemId === 'number' && Number.isInteger(it.itemId) ? { itemId: it.itemId } : {}),
+          title: it.title,
+          address: it.address,
+          rows: it.rows,
+          cols: it.cols,
+          bits: it.bits,
+          signed: it.signed,
+          lsbFirst: it.lsbFirst,
+          isFloat: it.isFloat,
+          ...(typeof it.columnMajor === 'boolean' ? { columnMajor: it.columnMajor } : {}),
+          equation: it.equation,
+          units: it.units,
+          decimals: it.decimals,
+          changes,
+          ...(Array.isArray(it.xAxisChanges) ? { xAxisChanges: validateChanges(it.xAxisChanges) } : {}),
+          ...(Array.isArray(it.yAxisChanges) ? { yAxisChanges: validateChanges(it.yAxisChanges) } : {}),
+          ...(xAxisLayout ? { xAxisLayout } : {}),
+          ...(yAxisLayout ? { yAxisLayout } : {}),
+          ...(typeof it.xAxisEquation === 'string' ? { xAxisEquation: it.xAxisEquation } : {}),
+          ...(typeof it.yAxisEquation === 'string' ? { yAxisEquation: it.yAxisEquation } : {}),
+        });
+      }
+
+      const validatedPkg: MtPatchPackage = {
+        format: 'mactuner-patch-v1',
+        name: parsed.name,
+        ...(typeof parsed.description === 'string' ? { description: parsed.description } : {}),
+        ...(typeof parsed.author === 'string' ? { author: parsed.author } : {}),
+        ...(typeof parsed.ecuFamily === 'string' ? { ecuFamily: parsed.ecuFamily } : {}),
+        ...(typeof parsed.softwareNumber === 'string' ? { softwareNumber: parsed.softwareNumber } : {}),
+        xdfTitle: typeof parsed.xdfTitle === 'string' ? parsed.xdfTitle : '',
+        createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : new Date().toISOString(),
+        items: validItems,
+      };
+
+      setLoadedPatch(validatedPkg);
+      setBatchNotice(`Loaded "${validatedPkg.name}" (${validatedPkg.items.length} map patch(es)).`);
     } catch {
       setBatchNotice(`Failed to parse JSON in "${file.name}".`);
     }
@@ -801,7 +936,12 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
   const handleAddBatchBins = async (files: FileList | File[]) => {
     const added: typeof batchQueue = [];
+    let skippedOversize = 0;
     for (const f of Array.from(files)) {
+      if (f.size > MAX_TARGET_BIN_BYTES) {
+        skippedOversize++;
+        continue;
+      }
       const raw = new Uint8Array(await f.arrayBuffer());
       const parsed = parseBinaryFile(f.name, raw);
       added.push({
@@ -812,7 +952,13 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     }
     if (added.length > 0) {
       setBatchQueue((prev) => [...prev, ...added]);
-      setBatchNotice(`Queued ${added.length} target BIN file(s).`);
+      setBatchNotice(
+        skippedOversize > 0
+          ? `Queued ${added.length} target BIN file(s) (${skippedOversize} skipped over 64 MB limit).`
+          : `Queued ${added.length} target BIN file(s).`,
+      );
+    } else if (skippedOversize > 0) {
+      setBatchNotice(`Skipped ${skippedOversize} file(s) exceeding the 64 MB size limit.`);
     }
   };
 
@@ -1409,6 +1555,11 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              if (f.size > MAX_TARGET_BIN_BYTES) {
+                setPortedMessage(`Source Stock BIN "${f.name}" exceeds the 64 MB size limit.`);
+                e.target.value = '';
+                return;
+              }
               setCpSrcStock(parseBinaryFile(f.name, new Uint8Array(await f.arrayBuffer())));
               setCpSrcStockName(f.name);
               e.target.value = '';
@@ -1422,6 +1573,11 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              if (f.size > MAX_TARGET_BIN_BYTES) {
+                setPortedMessage(`Source Mod BIN "${f.name}" exceeds the 64 MB size limit.`);
+                e.target.value = '';
+                return;
+              }
               setCpSrcMod(parseBinaryFile(f.name, new Uint8Array(await f.arrayBuffer())));
               setCpSrcModName(f.name);
               e.target.value = '';
@@ -1435,6 +1591,11 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              if (f.size > MAX_TARGET_BIN_BYTES) {
+                setPortedMessage(`Target Stock BIN "${f.name}" exceeds the 64 MB size limit.`);
+                e.target.value = '';
+                return;
+              }
               setCpTargetStock(parseBinaryFile(f.name, new Uint8Array(await f.arrayBuffer())));
               setCpTargetName(f.name);
               e.target.value = '';

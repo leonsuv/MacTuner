@@ -1,4 +1,4 @@
-export const APP_VERSION = '4.1.2';
+export const APP_VERSION = '4.1.3';
 export const GITHUB_REPO = 'leonsuv/MacTuner';
 
 export interface UpdateInfo {
@@ -89,12 +89,28 @@ export async function checkForUpdates(): Promise<UpdateInfo | null> {
     if (!resp.ok) return null;
     const data = (await resp.json()) as { tag_name?: string; body?: string; html_url?: string };
     const latest = (data.tag_name ?? APP_VERSION).replace(/^v/i, '');
+    const fallbackUrl = `https://github.com/${GITHUB_REPO}/releases/latest`;
+    let releaseUrl = fallbackUrl;
+    if (typeof data.html_url === 'string') {
+      try {
+        const parsed = new URL(data.html_url);
+        if (
+          parsed.protocol === 'https:' &&
+          parsed.hostname === 'github.com' &&
+          parsed.pathname.startsWith(`/${GITHUB_REPO}/`)
+        ) {
+          releaseUrl = parsed.toString();
+        }
+      } catch {
+        releaseUrl = fallbackUrl;
+      }
+    }
     return {
       available: compareSemver(latest, APP_VERSION) > 0,
       currentVersion: APP_VERSION,
       latestVersion: latest,
       notes: data.body ?? '',
-      releaseUrl: data.html_url ?? `https://github.com/${GITHUB_REPO}/releases/latest`,
+      releaseUrl,
       isDesktop: desktop,
     };
   } catch {

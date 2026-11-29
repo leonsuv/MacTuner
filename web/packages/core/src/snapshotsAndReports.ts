@@ -128,6 +128,7 @@ export function generateHtmlReport(
   const ecu = identifyECU(bin);
 
   let modifiedCount = 0;
+  let tableIndex = 0;
   let scalarsHtml = '';
   let tablesHtml = '';
 
@@ -179,7 +180,8 @@ export function generateHtmlReport(
         }
         const span = maxV - minV;
 
-        const tableDomId = `tbl-${item.id}`;
+        const idx = tableIndex++;
+        const tableDomId = `tbl-${idx}`;
         let headerRow = '<tr><th></th>';
         for (let c = 0; c < l.cols; c++) {
           headerRow += `<th class="mono">${escapeHtml(xLabels[c])}</th>`;
@@ -202,7 +204,7 @@ export function generateHtmlReport(
               Math.abs(deltaV) < 1e-9
                 ? '0'
                 : `${deltaV > 0 ? '+' : ''}${scalingFormat(item.scaling, deltaV)}`;
-            bodyRows += `<td class="mono${isCellChg ? ' chg' : ''}" style="background:${heatColor(t)}" data-v="${escapeHtml(curStr)}" data-o="${escapeHtml(origStr)}" data-d="${escapeHtml(deltaStr)}">${escapeHtml(curStr)}</td>`;
+            bodyRows += `<td class="mono${isCellChg ? ' chg' : ''}" style="background:${heatColor(t)}"><span class="v-bin">${escapeHtml(curStr)}</span><span class="v-orig">${escapeHtml(origStr)}</span><span class="v-delta">${escapeHtml(deltaStr)}</span></td>`;
           }
           bodyRows += '</tr>\n';
         }
@@ -210,15 +212,18 @@ export function generateHtmlReport(
         const addrStr = `0x${l.address.toString(16).toUpperCase().padStart(5, '0')}`;
         const unitBadge = item.scaling.units ? ` · ${escapeHtml(item.scaling.units)}` : '';
         tablesHtml += `<section class="card" id="${tableDomId}">
+  <input type="radio" class="mode-radio mode-bin" name="m-${idx}" id="m-${idx}-bin" checked>
+  <input type="radio" class="mode-radio mode-orig" name="m-${idx}" id="m-${idx}-orig">
+  <input type="radio" class="mode-radio mode-delta" name="m-${idx}" id="m-${idx}-delta">
   <div class="toolbar">
     <div>
       <h2>${escapeHtml(item.title)}</h2>
       <div class="muted mono">${addrStr} · ${l.rows}×${l.cols}${unitBadge}${cat ? ` · ${escapeHtml(cat)}` : ''}</div>
     </div>
     <div class="seg">
-      <button class="active" onclick="setMode('${tableDomId}','bin',this)">Tuned</button>
-      <button onclick="setMode('${tableDomId}','orig',this)">Original</button>
-      <button onclick="setMode('${tableDomId}','delta',this)">Delta</button>
+      <label for="m-${idx}-bin" class="lbl-bin">Tuned</label>
+      <label for="m-${idx}-orig" class="lbl-orig">Original</label>
+      <label for="m-${idx}-delta" class="lbl-delta">Delta</label>
     </div>
   </div>
   <div class="scroll"><table class="heatmap"><thead>${headerRow}</thead><tbody>${bodyRows}</tbody></table></div>
@@ -256,6 +261,7 @@ export function generateHtmlReport(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>MacTuner Report — ${escapeHtml(binName)}</title>
 <style>
   :root { --bg:#0d1016; --card:#151a23; --border:rgba(255,255,255,0.09); --text:#eef2f7; --muted:#94a3b8; --accent:#38bdf8; --changed:#fb923c; }
@@ -269,16 +275,23 @@ export function generateHtmlReport(
   .mono { font-family:ui-monospace,'SF Mono',Menlo,monospace; }
   .accent { color:var(--changed); font-weight:600; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .card { position:relative; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
   .kpi-label { font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
   .kpi-val { font-size:22px; font-weight:700; margin-top:4px; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .chip { background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px; display:flex; gap:6px; }
   .chip span { color:var(--muted); }
   .toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+  .mode-radio { position:absolute; opacity:0; pointer-events:none; width:0; height:0; margin:0; }
   .seg { display:inline-flex; background:rgba(255,255,255,0.06); border-radius:8px; padding:2px; }
-  .seg button { border:none; background:transparent; color:var(--muted); padding:5px 10px; border-radius:6px; font-size:12px; cursor:pointer; }
-  .seg button.active { background:var(--accent); color:#04111a; font-weight:600; }
+  .seg label { border:none; background:transparent; color:var(--muted); padding:5px 10px; border-radius:6px; font-size:12px; cursor:pointer; user-select:none; }
+  .mode-bin:checked ~ .toolbar .seg .lbl-bin,
+  .mode-orig:checked ~ .toolbar .seg .lbl-orig,
+  .mode-delta:checked ~ .toolbar .seg .lbl-delta { background:var(--accent); color:#04111a; font-weight:600; }
+  .card .v-bin, .card .v-orig, .card .v-delta { display:none; }
+  .mode-bin:checked ~ .scroll .v-bin,
+  .mode-orig:checked ~ .scroll .v-orig,
+  .mode-delta:checked ~ .scroll .v-delta { display:inline; }
   .scroll { overflow-x:auto; }
   table.heatmap { border-collapse:separate; border-spacing:2px; font-size:11px; width:max-content; }
   table.heatmap th { color:var(--muted); font-weight:500; padding:3px 6px; text-align:right; }
@@ -314,18 +327,6 @@ export function generateHtmlReport(
 
   <footer>Generated by MacTuner · Non-destructive byte-exact ECU calibration workbench</footer>
 </div>
-<script>
-function setMode(tableId, mode, btn) {
-  const wrap = document.getElementById(tableId);
-  wrap.querySelectorAll('.seg button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  wrap.querySelectorAll('td[data-v]').forEach(td => {
-    if (mode === 'bin') td.textContent = td.dataset.v;
-    else if (mode === 'orig') td.textContent = td.dataset.o;
-    else td.textContent = td.dataset.d;
-  });
-}
-</script>
 </body>
 </html>`;
 }

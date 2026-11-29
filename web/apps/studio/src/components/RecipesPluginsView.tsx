@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   CheckCircle2,
@@ -26,11 +26,11 @@ import {
   identifyECU,
   layoutByteRange,
   parseBinaryFile,
+  safeJsonParse,
   scalingRawFor,
   scalingValue,
   type Patch,
   type XDFDefinition,
-  type XDFItem,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
 
@@ -385,7 +385,7 @@ function runRecipeDryRun(
 
 function parseImportedRecipe(text: string): TuneRecipe | null {
   try {
-    const obj = JSON.parse(text) as Record<string, unknown>;
+    const obj = safeJsonParse<Record<string, unknown>>(text);
     if (!obj || typeof obj.name !== 'string' || !Array.isArray(obj.steps)) return null;
     const steps: RecipeStep[] = [];
     for (const rawStep of obj.steps) {
@@ -397,21 +397,36 @@ function parseImportedRecipe(text: string): TuneRecipe | null {
       const opRaw = s.operation as Record<string, unknown> | undefined;
       let operation: RecipeStepOp = { type: 'scalePercent', value: 5 };
       if (opRaw && typeof opRaw === 'object') {
-        if (typeof opRaw.type === 'string' && typeof opRaw.value === 'number') {
-          if (
-            opRaw.type === 'scalePercent' ||
-            opRaw.type === 'addPhysical' ||
-            opRaw.type === 'setPhysical' ||
-            opRaw.type === 'clampMax' ||
-            opRaw.type === 'clampMin'
-          ) {
-            operation = { type: opRaw.type, value: opRaw.value };
-          }
-        } else if (typeof opRaw.scalePercent === 'number') {
+        const opType =
+          typeof opRaw.type === 'string'
+            ? opRaw.type
+            : typeof opRaw.kind === 'string'
+              ? opRaw.kind
+              : null;
+        if (opType === 'smoothHighLoad') {
+          const rawFrac =
+            typeof opRaw.startRowFrac === 'number'
+              ? opRaw.startRowFrac
+              : typeof opRaw.value === 'number'
+                ? opRaw.value
+                : 0.6;
+          const startRowFrac = Number.isFinite(rawFrac) ? Math.max(0, Math.min(1, rawFrac)) : 0.6;
+          operation = { type: 'smoothHighLoad', startRowFrac };
+        } else if (
+          (opType === 'scalePercent' ||
+            opType === 'addPhysical' ||
+            opType === 'setPhysical' ||
+            opType === 'clampMax' ||
+            opType === 'clampMin') &&
+          typeof opRaw.value === 'number' &&
+          Number.isFinite(opRaw.value)
+        ) {
+          operation = { type: opType, value: opRaw.value };
+        } else if (typeof opRaw.scalePercent === 'number' && Number.isFinite(opRaw.scalePercent)) {
           operation = { type: 'scalePercent', value: opRaw.scalePercent };
-        } else if (typeof opRaw.addPhysical === 'number') {
+        } else if (typeof opRaw.addPhysical === 'number' && Number.isFinite(opRaw.addPhysical)) {
           operation = { type: 'addPhysical', value: opRaw.addPhysical };
-        } else if (typeof opRaw.setPhysical === 'number') {
+        } else if (typeof opRaw.setPhysical === 'number' && Number.isFinite(opRaw.setPhysical)) {
           operation = { type: 'setPhysical', value: opRaw.setPhysical };
         }
       }
@@ -629,8 +644,52 @@ function loadReferenceLibrary(): ReferenceEntry[] {
   try {
     const raw = window.localStorage.getItem(REF_LIBRARY_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ReferenceEntry[]) : [];
+    const parsed = safeJsonParse<unknown>(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid: ReferenceEntry[] = [];
+    for (const item of parsed.slice(0, 200)) {
+      if (!item || typeof item !== 'object') continue;
+      const e = item as Record<string, unknown>;
+      if (
+        typeof e.id !== 'string' ||
+        typeof e.name !== 'string' ||
+        typeof e.ecuFamily !== 'string' ||
+        typeof e.fileSizeKB !== 'number' ||
+        !Number.isFinite(e.fileSizeKB) ||
+        e.fileSizeKB < 0 ||
+        !Array.isArray(e.histogram)
+      ) {
+        continue;
+      }
+      const histogram = e.histogram
+        .slice(0, 16)
+        .map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0));
+      while (histogram.length < 16) histogram.push(0);
+      const samples = Array.isArray(e.samples)
+        ? e.samples.slice(0, 32).map((v) => (typeof v === 'number' && Number.isFinite(v) ? v & 0xff : 0))
+        : new Array<number>(32).fill(0);
+      while (samples.length < 32) samples.push(0);
+      valid.push({
+        id: e.id,
+        name: e.name,
+        ecuFamily: e.ecuFamily,
+        softwareNumber: typeof e.softwareNumber === 'string' ? e.softwareNumber : '—',
+        hardwareNumber: typeof e.hardwareNumber === 'string' ? e.hardwareNumber : '—',
+        architecture: typeof e.architecture === 'string' ? e.architecture : 'Unknown',
+        fileSizeKB: e.fileSizeKB,
+        crc32Hex: typeof e.crc32Hex === 'string' ? e.crc32Hex : '00000000',
+        xdfTitle: typeof e.xdfTitle === 'string' ? e.xdfTitle : 'No XDF attached',
+        ...(typeof e.xdfXml === 'string' ? { xdfXml: e.xdfXml } : {}),
+        mapCount: typeof e.mapCount === 'number' && Number.isFinite(e.mapCount) ? Math.max(0, Math.floor(e.mapCount)) : 0,
+        mapTitles: Array.isArray(e.mapTitles)
+          ? e.mapTitles.filter((t): t is string => typeof t === 'string').slice(0, 32)
+          : [],
+        indexedAt: typeof e.indexedAt === 'number' && Number.isFinite(e.indexedAt) ? e.indexedAt : 0,
+        histogram,
+        samples,
+      });
+    }
+    return valid;
   } catch {
     return [];
   }
@@ -676,6 +735,19 @@ export const RecipesPluginsView: React.FC<RecipesPluginsViewProps> = ({
   >([]);
   const [stagedPatches, setStagedPatches] = useState<Patch[]>([]);
   const [stagedLabel, setStagedLabel] = useState<string>('JS Plugin');
+  const activeWorkerRef = useRef<{ worker: Worker; timer: number; url: string } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      const active = activeWorkerRef.current;
+      if (active) {
+        window.clearTimeout(active.timer);
+        active.worker.terminate();
+        URL.revokeObjectURL(active.url);
+        activeWorkerRef.current = null;
+      }
+    };
+  }, []);
 
   // --- Reference Library State ---
   const [library, setLibrary] = useState<ReferenceEntry[]>(() => loadReferenceLibrary());
@@ -697,6 +769,11 @@ export const RecipesPluginsView: React.FC<RecipesPluginsViewProps> = ({
   }, [selectedRecipe, bin, xdf]);
 
   const handleImportRecipe = useCallback(async (file: File) => {
+    const MAX_RECIPE_BYTES = 1024 * 1024;
+    if (file.size > MAX_RECIPE_BYTES) {
+      setRecipeStatus(`Recipe file "${file.name}" exceeds the 1 MB size limit.`);
+      return;
+    }
     const text = await file.text();
     const parsed = parseImportedRecipe(text);
     if (!parsed) {
@@ -731,246 +808,536 @@ export const RecipesPluginsView: React.FC<RecipesPluginsViewProps> = ({
     );
   }, [dryRun, onApplyPatches, onSaveSnapshot]);
 
-  // --- Safe JS Plugin Sandbox Runner ---
+  // --- Isolated Web Worker JS Plugin Sandbox Runner ---
   const handleRunPlugin = useCallback(() => {
-    const logs: Array<{ ts: string; level: 'info' | 'error' | 'ok'; text: string }> = [];
-    const collectedPatches: Patch[] = [];
     const tsNow = () =>
       new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-    const logFn = (...args: unknown[]) => {
-      const text = args
-        .map((a) => (typeof a === 'object' && a !== null ? JSON.stringify(a) : String(a)))
-        .join(' ');
-      logs.push({ ts: tsNow(), level: 'info', text });
-    };
+    // Terminate any previous running plugin worker
+    if (activeWorkerRef.current) {
+      window.clearTimeout(activeWorkerRef.current.timer);
+      activeWorkerRef.current.worker.terminate();
+      URL.revokeObjectURL(activeWorkerRef.current.url);
+      activeWorkerRef.current = null;
+    }
+
+    const MAX_PLUGIN_CODE_CHARS = 256 * 1024;
+    if (pluginCode.length > MAX_PLUGIN_CODE_CHARS) {
+      setStagedPatches([]);
+      setConsoleLogs([
+        {
+          ts: tsNow(),
+          level: 'error',
+          text: `Plugin script exceeds maximum allowed size (${Math.round(MAX_PLUGIN_CODE_CHARS / 1024)} KB).`,
+        },
+      ]);
+      return;
+    }
 
     const binCopy = new Uint8Array(bin);
-
-    const findItem = (titleQuery: string): XDFItem | null => {
-      if (!xdf) return null;
-      const q = titleQuery.trim().toLowerCase();
-      return (
-        xdf.items.find((it) => it.title.toLowerCase() === q) ??
-        xdf.items.find((it) => it.title.toLowerCase().includes(q)) ??
-        null
-      );
-    };
-
-    const readMap = (titleQuery: string) => {
-      const item = findItem(titleQuery);
-      if (!item) return null;
-      const l = item.data;
-      const values: number[][] = [];
-      for (let r = 0; r < l.rows; r++) {
-        const row: number[] = [];
-        for (let c = 0; c < l.cols; c++) {
-          const raw = BinCodec.raw(l, { r, c }, binCopy);
-          row.push(raw !== null ? scalingValue(item.scaling, raw) : 0);
+    const serializedXdf = xdf
+      ? {
+          title: xdf.title,
+          description: xdf.description,
+          baseOffset: xdf.baseOffset,
+          categories: { ...xdf.categories },
+          items: xdf.items.map((it) => {
+            const offset = scalingValue(it.scaling, 0);
+            const factor = scalingValue(it.scaling, 1) - offset;
+            return {
+              id: it.id,
+              title: it.title,
+              description: it.description,
+              kind: it.itemKind.kind,
+              data: { ...it.data },
+              scaling: {
+                units: it.scaling.units,
+                decimals: it.scaling.decimals,
+                equation: it.scaling.equation,
+                factor: Number.isFinite(factor) && factor !== 0 ? factor : 1,
+                offset: Number.isFinite(offset) ? offset : 0,
+              },
+            };
+          }),
         }
-        values.push(row);
+      : null;
+
+    const workerScript = `(function () {
+"use strict";
+const _post = self.postMessage.bind(self);
+const _close = self.close.bind(self);
+const postOnce = (function () {
+  let sent = false;
+  return function (payload) {
+    if (sent) return;
+    sent = true;
+    try { _post(payload); } finally { _close(); }
+  };
+})();
+(function lockGlobals() {
+  const blocked = [
+    'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'WebTransport',
+    'importScripts', 'indexedDB', 'caches', 'navigator',
+    'BroadcastChannel', 'SharedWorker', 'Worker', 'MessageChannel',
+    'postMessage', 'FileSystemSyncAccessHandle', 'webkitRequestFileSystem',
+    'requestFileSystem', 'openDatabase', 'Notification', 'location', 'origin'
+  ];
+  for (let obj = self; obj && obj !== Object.prototype; obj = Object.getPrototypeOf(obj)) {
+    for (let i = 0; i < blocked.length; i++) {
+      const name = blocked[i];
+      try { delete obj[name]; } catch (_) {}
+      try {
+        Object.defineProperty(obj, name, {
+          value: undefined,
+          writable: false,
+          configurable: false
+        });
+      } catch (_) {
+        try { obj[name] = undefined; } catch (__) {}
       }
-      return {
-        id: item.id,
-        title: item.title,
-        address: l.address,
-        rows: l.rows,
-        cols: l.cols,
-        units: item.scaling.units,
-        values,
-      };
+    }
+  }
+})();
+
+const CRC_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+  CRC_TABLE[i] = c >>> 0;
+}
+
+self.onmessage = async function (ev) {
+  self.onmessage = null;
+  const payload = ev.data || {};
+  const binCopy = payload.bin instanceof Uint8Array ? payload.bin : new Uint8Array(0);
+  const xdf = payload.xdf || null;
+  const logs = [];
+  const patches = [];
+  const MAX_LOGS = 1000;
+  const MAX_PATCHES = 65536;
+
+  const tsNow = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const logFn = (...args) => {
+    if (logs.length >= MAX_LOGS) return;
+    const text = args.map((a) => {
+      if (typeof a === 'object' && a !== null) {
+        try { return JSON.stringify(a); } catch (_) { return String(a); }
+      }
+      return String(a);
+    }).join(' ');
+    logs.push({ ts: tsNow(), level: 'info', text });
+  };
+
+  const elemBytes = (l) => Math.max(1, Math.floor((l.bits || 8) / 8));
+  const cellOff = (l, r, c) => {
+    const idx = l.columnMajor ? c * l.rows + r : r * l.cols + c;
+    return l.address + idx * elemBytes(l);
+  };
+  const readRaw = (l, r, c) => {
+    const nb = elemBytes(l);
+    const off = cellOff(l, r, c);
+    if (off < 0 || off + nb > binCopy.length) return null;
+    const dv = new DataView(binCopy.buffer, binCopy.byteOffset + off, nb);
+    const le = Boolean(l.lsbFirst);
+    if (l.isFloat) return nb === 8 ? dv.getFloat64(0, le) : dv.getFloat32(0, le);
+    if (nb === 1) return l.signed ? dv.getInt8(0) : dv.getUint8(0);
+    if (nb === 2) return l.signed ? dv.getInt16(0, le) : dv.getUint16(0, le);
+    if (nb === 4) return l.signed ? dv.getInt32(0, le) : dv.getUint32(0, le);
+    return dv.getUint8(0);
+  };
+  const encodeRaw = (l, raw) => {
+    const nb = elemBytes(l);
+    const buf = new Uint8Array(nb);
+    const dv = new DataView(buf.buffer);
+    const le = Boolean(l.lsbFirst);
+    if (l.isFloat) {
+      if (nb === 8) dv.setFloat64(0, raw, le);
+      else dv.setFloat32(0, raw, le);
+      return buf;
+    }
+    const v = Math.round(raw);
+    if (nb === 1) {
+      if (l.signed) dv.setInt8(0, Math.max(-128, Math.min(127, v)));
+      else dv.setUint8(0, Math.max(0, Math.min(255, v)));
+    } else if (nb === 2) {
+      if (l.signed) dv.setInt16(0, Math.max(-32768, Math.min(32767, v)), le);
+      else dv.setUint16(0, Math.max(0, Math.min(65535, v)), le);
+    } else if (nb === 4) {
+      if (l.signed) dv.setInt32(0, Math.max(-2147483648, Math.min(2147483647, v)), le);
+      else dv.setUint32(0, Math.max(0, Math.min(4294967295, v)), le);
+    }
+    return buf;
+  };
+
+  const findItem = (titleQuery) => {
+    if (!xdf || !Array.isArray(xdf.items)) return null;
+    const q = String(titleQuery || '').trim().toLowerCase();
+    return (
+      xdf.items.find((it) => it.title.toLowerCase() === q) ||
+      xdf.items.find((it) => it.title.toLowerCase().includes(q)) ||
+      null
+    );
+  };
+
+  const readMap = (titleQuery) => {
+    const item = findItem(titleQuery);
+    if (!item) return null;
+    const l = item.data;
+    const values = [];
+    for (let r = 0; r < l.rows; r++) {
+      const row = [];
+      for (let c = 0; c < l.cols; c++) {
+        const raw = readRaw(l, r, c);
+        row.push(raw !== null ? raw * item.scaling.factor + item.scaling.offset : 0);
+      }
+      values.push(row);
+    }
+    return {
+      id: item.id,
+      title: item.title,
+      address: l.address,
+      rows: l.rows,
+      cols: l.cols,
+      units: item.scaling.units,
+      values,
     };
+  };
 
-    const scaleMap = (titleQuery: string, factor: number) => {
-      const item = findItem(titleQuery);
-      if (!item || !Number.isFinite(factor)) {
-        return { title: titleQuery, changedCells: 0, changedBytes: 0, beforeAvg: 0, afterAvg: 0 };
-      }
-      const l = item.data;
-      const nb = elementBytes(l);
-      let beforeSum = 0;
-      let afterSum = 0;
-      let count = 0;
-      let changedCells = 0;
-      let changedBytes = 0;
-
-      for (let r = 0; r < l.rows; r++) {
-        for (let c = 0; c < l.cols; c++) {
-          const cell = { r, c };
-          const raw = BinCodec.raw(l, cell, binCopy);
-          if (raw === null) continue;
-          const phys = scalingValue(item.scaling, raw);
-          const nextPhys = phys * factor;
-          beforeSum += phys;
-          afterSum += nextPhys;
-          count++;
-          const nextRaw = scalingRawFor(item.scaling, nextPhys, l);
-          if (nextRaw === null) continue;
-          const off = cellOffset(l, cell);
-          if (off < 0 || off + nb > binCopy.length) continue;
-          const oldBytes = binCopy.slice(off, off + nb);
-          const nextBytes = BinCodec.encode(l, nextRaw);
-          let differs = false;
-          for (let k = 0; k < nb; k++) {
-            if (oldBytes[k] !== nextBytes[k]) {
-              differs = true;
-              break;
-            }
-          }
-          if (differs) {
-            collectedPatches.push({ offset: off, old: oldBytes, next: nextBytes });
-            binCopy.set(nextBytes, off);
-            changedCells++;
-            changedBytes += nb;
-          }
+  const scaleMap = (titleQuery, factor) => {
+    const item = findItem(titleQuery);
+    if (!item || !Number.isFinite(factor)) {
+      return { title: titleQuery, changedCells: 0, changedBytes: 0, beforeAvg: 0, afterAvg: 0 };
+    }
+    const l = item.data;
+    const nb = elemBytes(l);
+    let beforeSum = 0, afterSum = 0, count = 0, changedCells = 0, changedBytes = 0;
+    for (let r = 0; r < l.rows; r++) {
+      for (let c = 0; c < l.cols; c++) {
+        const raw = readRaw(l, r, c);
+        if (raw === null) continue;
+        const phys = raw * item.scaling.factor + item.scaling.offset;
+        const nextPhys = phys * factor;
+        beforeSum += phys;
+        afterSum += nextPhys;
+        count++;
+        const nextRaw = (nextPhys - item.scaling.offset) / item.scaling.factor;
+        if (!Number.isFinite(nextRaw)) continue;
+        const off = cellOff(l, r, c);
+        if (off < 0 || off + nb > binCopy.length) continue;
+        const nextBytes = encodeRaw(l, nextRaw);
+        let differs = false;
+        for (let k = 0; k < nb; k++) {
+          if (binCopy[off + k] !== nextBytes[k]) { differs = true; break; }
+        }
+        if (differs && patches.length < MAX_PATCHES) {
+          binCopy.set(nextBytes, off);
+          patches.push({ offset: off, bytes: Array.from(nextBytes) });
+          changedCells++;
+          changedBytes += nb;
         }
       }
-      return {
-        title: item.title,
-        changedCells,
-        changedBytes,
-        beforeAvg: count > 0 ? beforeSum / count : 0,
-        afterAvg: count > 0 ? afterSum / count : 0,
-      };
+    }
+    return {
+      title: item.title,
+      changedCells,
+      changedBytes,
+      beforeAvg: count > 0 ? beforeSum / count : 0,
+      afterAvg: count > 0 ? afterSum / count : 0,
     };
+  };
 
-    const crc32Helper = (start = 0, end = binCopy.length) => crc32(binCopy, start, end);
+  const crc32Helper = (start = 0, end = binCopy.length) => {
+    const s = Math.max(0, Math.floor(start));
+    const e = Math.min(binCopy.length, Math.floor(end));
+    let crc = 0xFFFFFFFF;
+    for (let i = s; i < e; i++) crc = CRC_TABLE[(crc ^ binCopy[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  };
 
-    const mapsHelper = () =>
-      (xdf?.items ?? []).map((it) => ({
-        id: it.id,
-        title: it.title,
-        address: it.data.address,
-        rows: it.data.rows,
-        cols: it.data.cols,
-        bits: it.data.bits,
-        units: it.scaling.units,
-        kind: it.itemKind.kind,
-      }));
+  const mapsHelper = () =>
+    (xdf && Array.isArray(xdf.items) ? xdf.items : []).map((it) => ({
+      id: it.id,
+      title: it.title,
+      address: it.data.address,
+      rows: it.data.rows,
+      cols: it.data.cols,
+      bits: it.data.bits,
+      units: it.scaling.units,
+      kind: it.kind,
+    }));
 
-    const readBytesHelper = (addr: number, count: number): number[] => {
-      const start = Math.max(0, Math.floor(addr));
-      const end = Math.min(binCopy.length, start + Math.max(0, Math.floor(count)));
-      const out: number[] = [];
-      for (let i = start; i < end; i++) out.push(binCopy[i]);
-      return out;
-    };
+  const readBytesHelper = (addr, count) => {
+    const start = Math.max(0, Math.floor(addr));
+    const end = Math.min(binCopy.length, start + Math.max(0, Math.floor(count)));
+    const out = [];
+    for (let i = start; i < end; i++) out.push(binCopy[i]);
+    return out;
+  };
 
-    const findBytesHelper = (hexPattern: string): number[] => {
-      const tokens = hexPattern
-        .trim()
-        .split(/[\s,]+/)
-        .filter(Boolean);
-      if (tokens.length === 0) return [];
-      const parsed = tokens.map((tok) =>
-        tok === '??' || tok === '?' ? null : parseInt(tok, 16) & 0xff,
-      );
-      if (parsed.some((v) => v !== null && Number.isNaN(v))) return [];
-      const hits: number[] = [];
-      const limit = binCopy.length - parsed.length;
-      for (let i = 0; i <= limit && hits.length < 256; i++) {
-        let match = true;
-        for (let j = 0; j < parsed.length; j++) {
-          if (parsed[j] !== null && binCopy[i + j] !== parsed[j]) {
-            match = false;
-            break;
-          }
-        }
-        if (match) hits.push(i);
+  const findBytesHelper = (hexPattern) => {
+    const tokens = String(hexPattern || '').trim().split(/[\\s,]+/).filter(Boolean);
+    if (tokens.length === 0) return [];
+    const hexByteRe = /^(?:0x)?[0-9a-fA-F]{1,2}$/;
+    const parsed = [];
+    for (const tok of tokens) {
+      if (tok === '??' || tok === '?') {
+        parsed.push(null);
+      } else if (hexByteRe.test(tok)) {
+        parsed.push(parseInt(tok, 16) & 0xff);
+      } else {
+        return [];
       }
-      return hits;
-    };
+    }
+    const hits = [];
+    const limit = binCopy.length - parsed.length;
+    for (let i = 0; i <= limit && hits.length < 256; i++) {
+      let match = true;
+      for (let j = 0; j < parsed.length; j++) {
+        if (parsed[j] !== null && binCopy[i + j] !== parsed[j]) { match = false; break; }
+      }
+      if (match) hits.push(i);
+    }
+    return hits;
+  };
 
-    const patchBytesHelper = (addr: number, nextArr: number[] | Uint8Array): boolean => {
-      const off = Math.floor(addr);
-      const nextBytes = nextArr instanceof Uint8Array ? nextArr : Uint8Array.from(nextArr.map((b) => b & 0xff));
-      if (off < 0 || off + nextBytes.length > binCopy.length || nextBytes.length === 0) return false;
-      const oldBytes = binCopy.slice(off, off + nextBytes.length);
-      binCopy.set(nextBytes, off);
-      collectedPatches.push({ offset: off, old: oldBytes, next: nextBytes });
-      return true;
-    };
+  const patchBytesHelper = (addr, nextArr) => {
+    const off = Math.floor(addr);
+    if (!Number.isInteger(off) || (!Array.isArray(nextArr) && !(nextArr instanceof Uint8Array))) return false;
+    const nextBytes = nextArr instanceof Uint8Array ? nextArr : Uint8Array.from(nextArr.map((b) => b & 0xff));
+    if (off < 0 || off + nextBytes.length > binCopy.length || nextBytes.length === 0) return false;
+    if (patches.length >= MAX_PATCHES) return false;
+    binCopy.set(nextBytes, off);
+    patches.push({ offset: off, bytes: Array.from(nextBytes) });
+    return true;
+  };
 
-    const MacTunerPluginAPI = {
-      binSize: binCopy.length,
-      maps: mapsHelper,
+  const MacTunerPluginAPI = Object.freeze({
+    binSize: binCopy.length,
+    maps: mapsHelper,
+    readMap,
+    scaleMap,
+    readBytes: readBytesHelper,
+    findBytes: findBytesHelper,
+    patchBytes: patchBytesHelper,
+    crc32: crc32Helper,
+    log: logFn,
+  });
+
+  const safeConsole = Object.freeze({
+    log: logFn,
+    info: logFn,
+    warn: (...args) => logFn('[WARN]', ...args),
+    error: (...args) => logFn('[ERR]', ...args),
+  });
+
+  const apiBindings = {
+    bin: binCopy,
+    xdf,
+    readMap,
+    scaleMap,
+    crc32: crc32Helper,
+    log: logFn,
+    console: safeConsole,
+    MacTunerPluginAPI,
+    binSize: binCopy.length,
+    maps: mapsHelper,
+    readBytes: readBytesHelper,
+    findBytes: findBytesHelper,
+    patchBytes: patchBytesHelper,
+  };
+  for (const [k, v] of Object.entries(apiBindings)) {
+    try {
+      Object.defineProperty(self, k, {
+        value: v,
+        writable: false,
+        configurable: false,
+      });
+    } catch (_) {}
+  }
+
+  try {
+    if (typeof self.__mtRunPlugin !== 'function') {
+      throw new Error('Plugin entrypoint missing');
+    }
+    const ret = await self.__mtRunPlugin(
+      binCopy,
+      xdf,
       readMap,
       scaleMap,
-      readBytes: readBytesHelper,
-      findBytes: findBytesHelper,
-      patchBytes: patchBytesHelper,
-      crc32: crc32Helper,
-      log: logFn,
-    };
+      crc32Helper,
+      logFn,
+      safeConsole,
+      MacTunerPluginAPI,
+      binCopy.length,
+      mapsHelper,
+      readBytesHelper,
+      findBytesHelper,
+      patchBytesHelper,
+    );
+    if (ret !== undefined) logFn('Return:', ret);
+    postOnce({ logs, patches, error: null });
+  } catch (err) {
+    postOnce({
+      logs,
+      patches: [],
+      error: err && typeof err === 'object' && 'message' in err ? (String(err.name || 'Error') + ': ' + String(err.message)) : String(err),
+    });
+  }
+};
+})();
+`;
 
-    const safeConsole = {
-      log: logFn,
-      info: logFn,
-      warn: (...args: unknown[]) => logFn('[WARN]', ...args),
-      error: (...args: unknown[]) => logFn('[ERR]', ...args),
-    };
-
+    const blob = new Blob(
+      [
+        workerScript,
+        '\nself.__mtRunPlugin = async function (bin, xdf, readMap, scaleMap, crc32, log, console, MacTunerPluginAPI, binSize, maps, readBytes, findBytes, patchBytes) {\n',
+        '"use strict";\n',
+        pluginCode,
+        '\n};\n',
+      ],
+      { type: 'application/javascript' },
+    );
+    const blobUrl = URL.createObjectURL(blob);
+    let worker: Worker;
     try {
-      // Shadow dangerous globals inside the function scope
-      const runner = new Function(
-        'bin',
-        'xdf',
-        'readMap',
-        'scaleMap',
-        'crc32',
-        'log',
-        'console',
-        'MacTunerPluginAPI',
-        'binSize',
-        'maps',
-        'readBytes',
-        'findBytes',
-        'patchBytes',
-        'window',
-        'document',
-        'fetch',
-        'localStorage',
-        `"use strict";\n${pluginCode}`,
-      );
-      const ret = runner(
-        binCopy,
-        xdf,
-        readMap,
-        scaleMap,
-        crc32Helper,
-        logFn,
-        safeConsole,
-        MacTunerPluginAPI,
-        binCopy.length,
-        mapsHelper,
-        readBytesHelper,
-        findBytesHelper,
-        patchBytesHelper,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-      );
-      if (ret !== undefined) {
-        logFn('Return:', ret);
+      worker = new Worker(blobUrl);
+    } catch (err) {
+      URL.revokeObjectURL(blobUrl);
+      setStagedPatches([]);
+      setConsoleLogs([
+        {
+          ts: tsNow(),
+          level: 'error',
+          text: `Failed to start isolated plugin worker: ${err instanceof Error ? err.message : String(err)}`,
+        },
+      ]);
+      return;
+    }
+
+    const cleanup = () => {
+      if (activeWorkerRef.current?.worker === worker) {
+        window.clearTimeout(activeWorkerRef.current.timer);
+        activeWorkerRef.current = null;
       }
+      worker.terminate();
+      URL.revokeObjectURL(blobUrl);
+    };
+
+    const timer = window.setTimeout(() => {
+      cleanup();
+      setStagedPatches([]);
+      setConsoleLogs([
+        {
+          ts: tsNow(),
+          level: 'error',
+          text: 'Plugin execution timed out after 5 seconds and was terminated.',
+        },
+      ]);
+    }, 5000);
+
+    activeWorkerRef.current = { worker, timer, url: blobUrl };
+
+    worker.onmessage = (ev: MessageEvent) => {
+      cleanup();
+      const data = ev.data as {
+        logs?: Array<{ ts?: unknown; level?: unknown; text?: unknown }>;
+        patches?: Array<{ offset?: unknown; bytes?: unknown }>;
+        error?: unknown;
+      } | null;
+
+      const safeLogs: Array<{ ts: string; level: 'info' | 'error' | 'ok'; text: string }> = [];
+      if (data && Array.isArray(data.logs)) {
+        for (const entry of data.logs.slice(0, 1000)) {
+          if (!entry || typeof entry !== 'object') continue;
+          const level =
+            entry.level === 'error' || entry.level === 'ok' ? entry.level : 'info';
+          safeLogs.push({
+            ts: typeof entry.ts === 'string' ? entry.ts : tsNow(),
+            level,
+            text: typeof entry.text === 'string' ? entry.text : String(entry.text ?? ''),
+          });
+        }
+      }
+
+      if (data?.error) {
+        setStagedPatches([]);
+        safeLogs.push({ ts: tsNow(), level: 'error', text: String(data.error) });
+        setConsoleLogs(safeLogs);
+        return;
+      }
+
+      // Strictly validate every returned patch on the host before staging
+      const MAX_HOST_PATCHES = 65536;
+      const validatedPatches: Patch[] = [];
+      const workingBin = new Uint8Array(bin);
+      const MAX_TOTAL_PATCH_BYTES = Math.min(16 * 1024 * 1024, Math.max(1024 * 1024, workingBin.length * 2));
+      let totalPatchedBytes = 0;
+      let patchBudgetExceeded = false;
+      if (data && Array.isArray(data.patches)) {
+        const rawPatches = data.patches.slice(0, MAX_HOST_PATCHES);
+        for (const p of rawPatches) {
+          if (!p || typeof p !== 'object') continue;
+          const offset = p.offset;
+          const rawBytes = p.bytes;
+          if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0) continue;
+          if (!(rawBytes instanceof Uint8Array) && !Array.isArray(rawBytes)) continue;
+          if (rawBytes.length === 0 || offset + rawBytes.length > workingBin.length) continue;
+          if (totalPatchedBytes + rawBytes.length > MAX_TOTAL_PATCH_BYTES) {
+            patchBudgetExceeded = true;
+            break;
+          }
+
+          const nextBytes = new Uint8Array(rawBytes.length);
+          let allValidBytes = true;
+          for (let i = 0; i < rawBytes.length; i++) {
+            const b = rawBytes[i];
+            if (typeof b !== 'number' || !Number.isInteger(b) || b < 0 || b > 255) {
+              allValidBytes = false;
+              break;
+            }
+            nextBytes[i] = b;
+          }
+          if (!allValidBytes) continue;
+
+          const oldBytes = workingBin.slice(offset, offset + nextBytes.length);
+          workingBin.set(nextBytes, offset);
+          totalPatchedBytes += nextBytes.length;
+          validatedPatches.push({ offset, old: oldBytes, next: nextBytes });
+        }
+      }
+
+      if (patchBudgetExceeded) {
+        safeLogs.push({
+          ts: tsNow(),
+          level: 'error',
+          text: `[WARN] Plugin patch byte budget exceeded (${(MAX_TOTAL_PATCH_BYTES / (1024 * 1024)).toFixed(1)} MB); remaining patches were truncated.`,
+        });
+      }
+
       const activeSample = SAMPLE_PLUGINS.find((p) => p.id === selectedPluginId);
-      setStagedPatches(collectedPatches);
+      setStagedPatches(validatedPatches);
       setStagedLabel(`JS Plugin: ${activeSample?.name ?? 'Custom Script'}`);
-      logs.push({
+      safeLogs.push({
         ts: tsNow(),
         level: 'ok',
-        text: `Execution finished (${collectedPatches.length} patch${collectedPatches.length === 1 ? '' : 'es'} staged).`,
+        text: `Execution finished (${validatedPatches.length} patch${validatedPatches.length === 1 ? '' : 'es'} staged).`,
       });
-    } catch (err) {
+      setConsoleLogs(safeLogs);
+    };
+
+    worker.onerror = (ev: ErrorEvent) => {
+      cleanup();
       setStagedPatches([]);
-      logs.push({
-        ts: tsNow(),
-        level: 'error',
-        text: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
-      });
-    }
-    setConsoleLogs(logs);
+      setConsoleLogs([
+        {
+          ts: tsNow(),
+          level: 'error',
+          text: ev.message || 'Plugin worker runtime error.',
+        },
+      ]);
+    };
+
+    worker.postMessage({ bin: binCopy, xdf: serializedXdf });
   }, [bin, xdf, pluginCode, selectedPluginId]);
 
   const stagedByteCount = useMemo(
@@ -1079,14 +1446,21 @@ export const RecipesPluginsView: React.FC<RecipesPluginsViewProps> = ({
         accept=".bin,.ori,.mod,.hex,.s19"
         className="hidden"
         onChange={async (e) => {
+          const MAX_MATCH_BIN_BYTES = 64 * 1024 * 1024;
           const f = e.target.files?.[0];
+          e.target.value = '';
           if (!f) return;
+          if (f.size > MAX_MATCH_BIN_BYTES) {
+            setLibStatusTone('warn');
+            setLibStatus(`Binary "${f.name}" exceeds the 64 MB size limit.`);
+            return;
+          }
           const raw = new Uint8Array(await f.arrayBuffer());
           const parsed = parseBinaryFile(f.name, raw);
           setMatchTargetName(f.name);
           setMatchTargetBytes(parsed);
+          setLibStatusTone('ok');
           setLibStatus(`Matching unknown binary "${f.name}" (${Math.round(parsed.length / 1024)} KB) against ${library.length} indexed ECU(s).`);
-          e.target.value = '';
         }}
       />
 

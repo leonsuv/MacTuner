@@ -231,32 +231,73 @@ export const MultiCompareView: React.FC<MultiCompareViewProps> = ({
 
   const handleAddBinFiles = useCallback(
     async (files: FileList | File[]) => {
+      const MAX_DEF_BYTES = 32 * 1024 * 1024;
+      const MAX_BIN_BYTES = 64 * 1024 * 1024;
+      const MAX_EXTRA_SLOTS = 12;
+
       const added: ExtraSlot[] = [];
+      const skipped: string[] = [];
+      let loadedDefNotice: string | null = null;
+      let remainingSlots = Math.max(0, MAX_EXTRA_SLOTS - extraSlots.length);
+
       for (const file of Array.from(files)) {
         const lower = file.name.toLowerCase();
         if (lower.endsWith('.xdf') || lower.endsWith('.xml') || lower.endsWith('.a2l') || lower.endsWith('.csv')) {
-          const text = await file.text();
-          const parsed = importDefinition(file.name, text);
-          setCompareDef(parsed);
-          setCompareDefName(file.name);
-          setNotice(`Loaded cross-definition: ${file.name} (${parsed.items.length} items)`);
+          if (file.size > MAX_DEF_BYTES) {
+            skipped.push(`${file.name} (> 32 MB)`);
+            continue;
+          }
+          try {
+            const text = await file.text();
+            const parsed = importDefinition(file.name, text);
+            setCompareDef(parsed);
+            setCompareDefName(file.name);
+            loadedDefNotice = `Loaded cross-definition: ${file.name} (${parsed.items.length} items)`;
+          } catch (err) {
+            skipped.push(`${file.name} (${err instanceof Error ? err.message : 'invalid definition'})`);
+          }
           continue;
         }
-        const raw = new Uint8Array(await file.arrayBuffer());
-        const parsed = parseBinaryFile(file.name, raw);
-        added.push({
-          id: `extra-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: file.name,
-          bytes: parsed,
-        });
-        onAddExtraBin?.(file.name, parsed);
+        if (remainingSlots <= 0) {
+          skipped.push(`${file.name} (max ${MAX_EXTRA_SLOTS} extra slots)`);
+          continue;
+        }
+        if (file.size > MAX_BIN_BYTES) {
+          skipped.push(`${file.name} (> 64 MB)`);
+          continue;
+        }
+        try {
+          const raw = new Uint8Array(await file.arrayBuffer());
+          const parsed = parseBinaryFile(file.name, raw);
+          added.push({
+            id: `extra-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            name: file.name,
+            bytes: parsed,
+          });
+          remainingSlots--;
+          onAddExtraBin?.(file.name, parsed);
+        } catch (err) {
+          skipped.push(`${file.name} (${err instanceof Error ? err.message : 'invalid binary'})`);
+        }
       }
       if (added.length > 0) {
-        setExtraSlots((prev) => [...prev, ...added]);
+        setExtraSlots((prev) => [...prev, ...added].slice(0, MAX_EXTRA_SLOTS));
+      }
+      if (added.length > 0 && skipped.length > 0) {
+        setNotice(
+          `Added ${added.length} binary file${added.length > 1 ? 's' : ''}. Skipped ${skipped.length}: ${skipped.join(', ')}.`,
+        );
+      } else if (added.length > 0) {
         setNotice(`Added ${added.length} binary file${added.length > 1 ? 's' : ''} to multi-compare.`);
+      } else if (skipped.length > 0) {
+        setNotice(
+          `${loadedDefNotice ? `${loadedDefNotice}. ` : ''}Skipped ${skipped.length} file${skipped.length > 1 ? 's' : ''}: ${skipped.join(', ')}.`,
+        );
+      } else if (loadedDefNotice) {
+        setNotice(loadedDefNotice);
       }
     },
-    [onAddExtraBin],
+    [extraSlots.length, onAddExtraBin],
   );
 
   // Quick synthetic Stage 2+ variant generator so users can immediately inspect 3-file comparison

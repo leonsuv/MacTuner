@@ -53,13 +53,49 @@ function escapeXml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function extractTagText(xml: string, tag: string): string {
-  const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
-  return m ? unescapeXml(m[1].trim()) : '';
+function isTagBoundary(ch: string | undefined): boolean {
+  return (
+    ch === undefined ||
+    ch === '>' ||
+    ch === '/' ||
+    ch === ' ' ||
+    ch === '\t' ||
+    ch === '\n' ||
+    ch === '\r'
+  );
 }
 
+function extractTagText(xml: string, tag: string): string {
+  const lower = xml.toLowerCase();
+  const tagLower = tag.toLowerCase();
+  const openNeedle = `<${tagLower}`;
+  const closeNeedle = `</${tagLower}>`;
+  let pos = 0;
+  while (pos < lower.length) {
+    const start = lower.indexOf(openNeedle, pos);
+    if (start === -1) return '';
+    const afterName = start + openNeedle.length;
+    if (!isTagBoundary(lower[afterName])) {
+      pos = afterName;
+      continue;
+    }
+    const openEnd = lower.indexOf('>', afterName);
+    if (openEnd === -1) return '';
+    if (lower[openEnd - 1] === '/') {
+      pos = openEnd + 1;
+      continue;
+    }
+    const closeStart = lower.indexOf(closeNeedle, openEnd + 1);
+    if (closeStart === -1) return '';
+    return unescapeXml(xml.slice(openEnd + 1, closeStart).trim());
+  }
+  return '';
+}
+
+const MAX_DIM = 1024;
+
 function parseAttrs(attrStr: string): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
   const re = /([A-Za-z0-9_:-]+)\s*=\s*"([^"]*)"/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(attrStr)) !== null) {
@@ -70,10 +106,32 @@ function parseAttrs(attrStr: string): Record<string, string> {
 
 function extractBlocks(xml: string, tag: string): Array<{ attrs: Record<string, string>; body: string }> {
   const out: Array<{ attrs: Record<string, string>; body: string }> = [];
-  const re = new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}>`, 'gi');
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) !== null) {
-    out.push({ attrs: parseAttrs(m[1]), body: m[2] });
+  const lower = xml.toLowerCase();
+  const tagLower = tag.toLowerCase();
+  const openNeedle = `<${tagLower}`;
+  const closeNeedle = `</${tagLower}>`;
+  let pos = 0;
+  while (pos < lower.length) {
+    const start = lower.indexOf(openNeedle, pos);
+    if (start === -1) break;
+    const afterName = start + openNeedle.length;
+    if (!isTagBoundary(lower[afterName])) {
+      pos = afterName;
+      continue;
+    }
+    const openEnd = lower.indexOf('>', afterName);
+    if (openEnd === -1) break;
+    if (lower[openEnd - 1] === '/') {
+      pos = openEnd + 1;
+      continue;
+    }
+    const closeStart = lower.indexOf(closeNeedle, openEnd + 1);
+    if (closeStart === -1) break;
+    out.push({
+      attrs: parseAttrs(xml.slice(afterName, openEnd)),
+      body: xml.slice(openEnd + 1, closeStart),
+    });
+    pos = closeStart + closeNeedle.length;
   }
   return out;
 }
@@ -107,8 +165,8 @@ function parseEmbeddedData(
   const hasTypeFlags = a.mmedtypeflags !== undefined;
   const flags = hasTypeFlags ? parseIntAttr(a.mmedtypeflags, 0) : 0;
   const bits = Math.max(8, parseIntAttr(a.mmedelementsizebits, defaults.bits));
-  const rows = Math.max(1, parseIntAttr(a.mmedrowcount, defaultRows));
-  const cols = Math.max(1, parseIntAttr(a.mmedcolcount, defaultCols));
+  const rows = Math.min(MAX_DIM, Math.max(1, parseIntAttr(a.mmedrowcount, defaultRows)));
+  const cols = Math.min(MAX_DIM, Math.max(1, parseIntAttr(a.mmedcolcount, defaultCols)));
   return {
     address: rawAddr + baseOffset,
     bits,
@@ -209,7 +267,7 @@ export function parseXDF(xmlText: string): XDFDefinition {
 
     const parseAxis = (axBlock?: { attrs: Record<string, string>; body: string }): Axis => {
       if (!axBlock) return { source: { kind: 'none' }, count: 1, scaling: IDENTITY_SCALING };
-      const count = Math.max(1, parseIntAttr(extractTagText(axBlock.body, 'indexcount'), 1));
+      const count = Math.min(MAX_DIM, Math.max(1, parseIntAttr(extractTagText(axBlock.body, 'indexcount'), 1)));
       const scaling = parseScalingFromBlock(axBlock.body);
       const embedded = parseEmbeddedData(axBlock.body, baseOffset, 1, count, defaults);
       if (embedded) {
@@ -221,10 +279,12 @@ export function parseXDF(xmlText: string): XDFDefinition {
       while ((lm = lRe.exec(axBlock.body)) !== null) {
         const la = parseAttrs(lm[1]);
         const idx = parseIntAttr(la.index, labels.length);
-        labels[idx] = la.value ?? String(idx);
+        if (idx >= 0 && idx < MAX_DIM) {
+          labels[idx] = la.value ?? String(idx);
+        }
       }
       if (labels.length > 0) {
-        return { source: { kind: 'labels', labels }, count: Math.max(count, labels.length), scaling };
+        return { source: { kind: 'labels', labels }, count: Math.min(MAX_DIM, Math.max(count, labels.length)), scaling };
       }
       return { source: { kind: 'none' }, count, scaling };
     };

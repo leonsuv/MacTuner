@@ -13,6 +13,9 @@ export type ExprNode =
   | { kind: 'op'; op: string; left: ExprNode; right: ExprNode }
   | { kind: 'call'; fn: string; args: ExprNode[] };
 
+const MAX_EXPR_LENGTH = 2048;
+const MAX_PARSE_DEPTH = 64;
+
 export class Expr {
   constructor(public readonly node: ExprNode) {}
 
@@ -26,8 +29,9 @@ export class Expr {
   }
 
   static parse(source: string): Expr | null {
+    if (source.length > MAX_EXPR_LENGTH) return null;
     const chars = source.replace(/\s+/g, '');
-    if (!chars.length) return null;
+    if (!chars.length || chars.length > MAX_EXPR_LENGTH) return null;
     const p = new Parser(chars);
     const node = p.bitwise();
     if (!node || p.i !== chars.length) return null;
@@ -54,13 +58,21 @@ function evalNode(node: ExprNode, vars: Record<string, number>): number {
         case '*': return l * r;
         case '/': return l / r;
         case '^': return Math.pow(l, r);
-        case '&': return Number(BigInt(Math.round(l)) & BigInt(Math.round(r)));
-        case '|': return Number(BigInt(Math.round(l)) | BigInt(Math.round(r)));
+        case '&': {
+          if (!Number.isFinite(l) || !Number.isFinite(r)) return Number.NaN;
+          return Number(BigInt(Math.round(l)) & BigInt(Math.round(r)));
+        }
+        case '|': {
+          if (!Number.isFinite(l) || !Number.isFinite(r)) return Number.NaN;
+          return Number(BigInt(Math.round(l)) | BigInt(Math.round(r)));
+        }
         case '<<': {
+          if (!Number.isFinite(l) || !Number.isFinite(r)) return Number.NaN;
           const s = BigInt(Math.max(0, Math.min(62, Math.round(r))));
           return Number(BigInt(Math.round(l)) << s);
         }
         case '>>': {
+          if (!Number.isFinite(l) || !Number.isFinite(r)) return Number.NaN;
           const s = BigInt(Math.max(0, Math.min(62, Math.round(r))));
           return Number(BigInt(Math.round(l)) >> s);
         }
@@ -89,22 +101,35 @@ function evalNode(node: ExprNode, vars: Record<string, number>): number {
 
 class Parser {
   i = 0;
+  private depth = 0;
   constructor(private readonly s: string) {}
 
   private peek(offset = 0): string | undefined {
     return this.s[this.i + offset];
   }
 
-  bitwise(): ExprNode | null {
-    let l = this.shift();
-    if (!l) return null;
-    while (this.peek() === '&' || this.peek() === '|') {
-      const op = this.s[this.i++];
-      const r = this.shift();
-      if (!r) return null;
-      l = { kind: 'op', op, left: l, right: r };
+  private withDepth<T>(fn: () => T | null): T | null {
+    if (this.depth >= MAX_PARSE_DEPTH) return null;
+    this.depth++;
+    try {
+      return fn();
+    } finally {
+      this.depth--;
     }
-    return l;
+  }
+
+  bitwise(): ExprNode | null {
+    return this.withDepth(() => {
+      let l = this.shift();
+      if (!l) return null;
+      while (this.peek() === '&' || this.peek() === '|') {
+        const op = this.s[this.i++];
+        const r = this.shift();
+        if (!r) return null;
+        l = { kind: 'op', op, left: l, right: r };
+      }
+      return l;
+    });
   }
 
   private shift(): ExprNode | null {
@@ -150,12 +175,12 @@ class Parser {
   private unary(): ExprNode | null {
     if (this.peek() === '-') {
       this.i++;
-      const inner = this.unary();
+      const inner = this.withDepth(() => this.unary());
       return inner ? { kind: 'neg', expr: inner } : null;
     }
     if (this.peek() === '+') {
       this.i++;
-      return this.unary();
+      return this.withDepth(() => this.unary());
     }
     return this.power();
   }

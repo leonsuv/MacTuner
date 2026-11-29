@@ -46,6 +46,7 @@ import {
   layoutTypeDescription,
   maxCellDelta,
   runDiagnostics,
+  safeJsonParse,
   scalingDisplay,
   scalingFormat,
   scalingRawStep,
@@ -294,8 +295,18 @@ function loadNotesMap(): Record<string, string> {
   try {
     const raw = window.localStorage.getItem(NOTES_STORAGE_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+    const parsed = safeJsonParse<unknown>(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const cleaned: Record<string, string> = {};
+    let count = 0;
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (count >= 2000) break;
+      if (typeof v === 'string') {
+        cleaned[k] = v;
+        count++;
+      }
+    }
+    return cleaned;
   } catch {
     return {};
   }

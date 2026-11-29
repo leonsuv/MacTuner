@@ -1,4 +1,5 @@
 import { BinCodec } from './binCodec';
+import { safeJsonParse } from './projectFile';
 import {
   Patch,
   XDFDefinition,
@@ -356,13 +357,20 @@ function parseStepOp(raw: unknown): RecipeStepOp {
   throw new Error('Unsupported or malformed recipe step operation.');
 }
 
+const MAX_RECIPE_JSON_BYTES = 1024 * 1024;
+const MAX_RECIPE_STEPS = 256;
+const MAX_TITLE_KEYWORDS = 64;
+
 /**
  * Parse and validate a declarative `.mtrecipe` JSON string into a `TuneRecipe`.
  */
 export function parseRecipeJSON(json: string): TuneRecipe {
+  if (json.length > MAX_RECIPE_JSON_BYTES) {
+    throw new Error('Invalid .mtrecipe: JSON exceeds maximum allowed size (1 MB).');
+  }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(json);
+    parsed = safeJsonParse(json);
   } catch (err) {
     throw new Error(
       `Invalid .mtrecipe JSON: ${err instanceof Error ? err.message : String(err)}`,
@@ -389,14 +397,16 @@ export function parseRecipeJSON(json: string): TuneRecipe {
     throw new Error('Invalid .mtrecipe: "steps" must be a non-empty array.');
   }
 
-  const steps: RecipeStep[] = parsed.steps.map((rawStep, idx) => {
+  const steps: RecipeStep[] = parsed.steps.slice(0, MAX_RECIPE_STEPS).map((rawStep, idx) => {
     if (!isRecord(rawStep)) {
       throw new Error(`Invalid .mtrecipe step #${idx}: expected object.`);
     }
     const stepId = typeof rawStep.id === 'string' && rawStep.id ? rawStep.id : `step_${idx}`;
     const label = typeof rawStep.label === 'string' && rawStep.label ? rawStep.label : stepId;
     const titleKeywords = Array.isArray(rawStep.titleKeywords)
-      ? rawStep.titleKeywords.filter((k): k is string => typeof k === 'string' && k.length > 0)
+      ? rawStep.titleKeywords
+          .filter((k): k is string => typeof k === 'string' && k.length > 0)
+          .slice(0, MAX_TITLE_KEYWORDS)
       : [];
     if (titleKeywords.length === 0) {
       throw new Error(`Invalid .mtrecipe step "${label}": "titleKeywords" must be non-empty.`);

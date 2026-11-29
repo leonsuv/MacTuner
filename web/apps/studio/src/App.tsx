@@ -47,6 +47,7 @@ import {
   extractEmbeddedWinOLSBin,
   findTwinMaps,
   fixChecksums,
+  generateHtmlReport,
   identifyECU,
   importBinaryDefinition,
   importDefinition,
@@ -68,6 +69,7 @@ import {
   type HeatmapPalette,
   type MapCandidate as CoreMapCandidate,
   type Patch,
+  type ProjectHistoryEntry,
   type Snapshot,
   type TranslationMode,
   type UnitSystem,
@@ -98,6 +100,7 @@ import { RecipesPluginsView } from './components/RecipesPluginsView';
 import { InspectorPanel } from './components/InspectorPanel';
 import { XdfEditorModal } from './components/XdfEditorModal';
 import { PreSaveReviewModal } from './components/PreSaveReviewModal';
+import { printHtmlReport } from './lib/printReport';
 import { CommandPalette, type LayoutMode, type PaletteSection } from './components/CommandPalette';
 import { BottomDrawer } from './components/BottomDrawer';
 import { UpdateModal } from './components/UpdateModal';
@@ -355,6 +358,7 @@ export default function App() {
   const [rawDatalogOverlay, setRawDatalogOverlay] = useState<DatalogOverlayState | null>(null);
 
   const [undoStack, setUndoStack] = useState<HistoryEntry[]>([]);
+  const [importedHistory, setImportedHistory] = useState<ProjectHistoryEntry[]>([]);
   const [redoStack, setRedoStack] = useState<HistoryEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -665,14 +669,21 @@ export default function App() {
   const isSelectedLocked = selectedItem ? lockedItemIds.has(selectedItem.id) : false;
 
   const historyEntries = useMemo<EditHistoryItem[]>(
-    () =>
-      undoStack.map((entry) => ({
+    () => [
+      ...importedHistory.map((h) => ({
+        label: h.label,
+        bytes: h.changedBytes ?? 0,
+        timestamp: h.timestamp,
+        note: h.note,
+      })),
+      ...undoStack.map((entry) => ({
         label: entry.label,
         bytes: entry.patches.reduce((sum, p) => sum + p.next.length, 0),
         timestamp: entry.timestamp,
         note: entry.note,
       })),
-    [undoStack],
+    ],
+    [importedHistory, undoStack],
   );
 
   const selectMapById = useCallback((id: number) => {
@@ -1089,10 +1100,17 @@ export default function App() {
 
   const handleFiles = useCallback(
     async (files: FileList | File[], asCompare = false) => {
+      const MAX_PROJECT_FILE_BYTES = 128 * 1024 * 1024;
+      const MAX_BIN_FILE_BYTES = 64 * 1024 * 1024;
+      const MAX_DEF_TEXT_BYTES = 32 * 1024 * 1024;
       for (const file of Array.from(files)) {
         const lower = file.name.toLowerCase();
         try {
           if (lower.endsWith('.mtproj')) {
+            if (file.size > MAX_PROJECT_FILE_BYTES) {
+              showToast(`Failed to load ${file.name}: project file exceeds 128 MB limit.`);
+              continue;
+            }
             const text = await file.text();
             const proj = parseProject(text);
             let nextDocs: OpenBinDocument[] = [];
@@ -1148,20 +1166,19 @@ export default function App() {
               setDismissedCandidateKeys(new Set(proj.dismissedCandidateKeys));
             }
             if (proj.historyEntries && proj.historyEntries.length > 0) {
-              setUndoStack(
-                proj.historyEntries.map((h) => ({
-                  patches: [],
-                  label: h.label,
-                  timestamp: h.timestamp,
-                })),
-              );
+              setImportedHistory(proj.historyEntries);
             } else {
-              setUndoStack([]);
+              setImportedHistory([]);
             }
+            setUndoStack([]);
             setSelectedItemId(proj.xdf?.items[0]?.id ?? null);
             setRedoStack([]);
             showToast(`Opened project: ${file.name}`);
           } else if (lower.endsWith('.ols') || lower.endsWith('.kp')) {
+            if (file.size > MAX_BIN_FILE_BYTES) {
+              showToast(`Failed to load ${file.name}: binary definition exceeds 64 MB limit.`);
+              continue;
+            }
             const rawBuf = new Uint8Array(await file.arrayBuffer());
             const parsed = importBinaryDefinition(file.name, rawBuf);
             setXdf(parsed);
@@ -1179,6 +1196,7 @@ export default function App() {
                   setActiveBinId(embId);
                   setOpenedSnapshot(embedded.slice());
                   setUndoStack([]);
+                  setImportedHistory([]);
                   setRedoStack([]);
                   setChecksumProfileId(detectChecksumPlugin(embedded).id);
                   extractedMsg = ` + extracted ${Math.round(embedded.length / 1024)} KB BIN`;
@@ -1193,6 +1211,10 @@ export default function App() {
             lower.endsWith('.a2l') ||
             lower.endsWith('.csv')
           ) {
+            if (file.size > MAX_DEF_TEXT_BYTES) {
+              showToast(`Failed to load ${file.name}: definition file exceeds 32 MB limit.`);
+              continue;
+            }
             const text = await file.text();
             const parsed = importDefinition(file.name, text);
             setXdf(parsed);
@@ -1200,6 +1222,10 @@ export default function App() {
             setSelectedItemId(parsed.items[0]?.id ?? null);
             showToast(`Loaded definition: ${file.name} (${parsed.items.length} items)`);
           } else {
+            if (file.size > MAX_BIN_FILE_BYTES) {
+              showToast(`Failed to load ${file.name}: binary file exceeds 64 MB limit.`);
+              continue;
+            }
             const rawBuf = new Uint8Array(await file.arrayBuffer());
             if (isWinOLSBinary(rawBuf)) {
               const parsed = importBinaryDefinition(file.name, rawBuf);
@@ -1219,6 +1245,7 @@ export default function App() {
               setActiveBinId(newId);
               setOpenedSnapshot(buf.slice());
               setUndoStack([]);
+              setImportedHistory([]);
               setRedoStack([]);
               const detected = detectChecksumPlugin(buf);
               setChecksumProfileId(detected.id);
@@ -1239,10 +1266,15 @@ export default function App() {
       if (!file) return;
       try {
         const lower = file.name.toLowerCase();
-        const incoming =
-          lower.endsWith('.ols') || lower.endsWith('.kp')
-            ? importBinaryDefinition(file.name, new Uint8Array(await file.arrayBuffer()))
-            : importDefinition(file.name, await file.text());
+        const isBinaryDef = lower.endsWith('.ols') || lower.endsWith('.kp');
+        const maxSize = isBinaryDef ? 64 * 1024 * 1024 : 32 * 1024 * 1024;
+        if (file.size > maxSize) {
+          showToast(`Smart-Merge failed: ${file.name} exceeds ${Math.round(maxSize / (1024 * 1024))} MB limit.`);
+          return;
+        }
+        const incoming = isBinaryDef
+          ? importBinaryDefinition(file.name, new Uint8Array(await file.arrayBuffer()))
+          : importDefinition(file.name, await file.text());
         if (!xdf) {
           setXdf(incoming);
           setXdfName(file.name);
@@ -1317,6 +1349,7 @@ export default function App() {
     setIdeTabs(demo.xdf.items.slice(0, 3).map((it) => it.id));
     setChecksumProfileId(detectChecksumPlugin(demo.stage1Bin).id);
     setUndoStack([]);
+    setImportedHistory([]);
     setRedoStack([]);
     setAutoAlignBanner(null);
     setAutoAlignConfidenceByItemId({});
@@ -1372,12 +1405,16 @@ export default function App() {
       snapshots,
       favorites: Array.from(favorites).map(Number).filter(Number.isFinite),
       safeRanges: safeRangesNum,
-      historyEntries: undoStack.map((entry, idx) => ({
-        id: `h-${idx}-${entry.timestamp}`,
-        label: entry.label,
-        timestamp: entry.timestamp,
-        changedBytes: entry.patches.reduce((sum, p) => sum + p.next.length, 0),
-      })),
+      historyEntries: [
+        ...importedHistory,
+        ...undoStack.map((entry, idx) => ({
+          id: `h-${importedHistory.length + idx}-${entry.timestamp}`,
+          label: entry.label,
+          timestamp: entry.timestamp,
+          changedBytes: entry.patches.reduce((sum, p) => sum + p.next.length, 0),
+          ...(entry.note !== undefined ? { note: entry.note } : {}),
+        })),
+      ],
       openBins: openBins.map((b) => ({
         id: b.id,
         name: b.name,
@@ -1407,12 +1444,26 @@ export default function App() {
     snapshots,
     favorites,
     safeRanges,
+    importedHistory,
     undoStack,
     openBins,
     activeBinId,
     dismissedCandidateKeys,
     showToast,
   ]);
+
+  const handlePrintReport = useCallback(() => {
+    const html = generateHtmlReport(
+      binName,
+      compareBin ? compareName : 'Original',
+      bin,
+      compareBin,
+      xdf ?? null,
+    );
+    if (!printHtmlReport(html)) {
+      showToast('Unable to open print preview');
+    }
+  }, [binName, compareBin, compareName, bin, xdf, showToast]);
 
   const handleDownloadBin = useCallback(() => {
     const outName = binName.toLowerCase().endsWith('.bin') ? binName : `${stripExt(binName)}_tuned.bin`;
@@ -1557,7 +1608,7 @@ export default function App() {
       }
       if (mod && key === 'p') {
         e.preventDefault();
-        window.print();
+        handlePrintReport();
         return;
       }
       if (mod && key === '0') {
@@ -1596,6 +1647,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     handleSaveProject,
+    handlePrintReport,
     handleUndo,
     handleRedo,
     handleCycleChangedMap,
@@ -1613,7 +1665,7 @@ export default function App() {
       case 'save-project': handleSaveProject(); break;
       case 'export-bin': setExportReviewOpen(true); break;
       case 'export-xdf': handleExportDefinition('xdf', 'xdf'); break;
-      case 'print-report': window.print(); break;
+      case 'print-report': handlePrintReport(); break;
       case 'edit-undo': handleUndo(); break;
       case 'edit-redo': handleRedo(); break;
       case 'view-overview': setSection('overview'); break;
@@ -1767,7 +1819,7 @@ export default function App() {
         onExportIntelHex={handleExportIntelHex}
         onExportSRecord={handleExportSRecord}
         onExportDefinition={handleExportDefinition}
-        onPrint={() => window.print()}
+        onPrint={handlePrintReport}
         onUndo={handleUndo}
         onRedo={handleRedo}
         onSwapBins={handleSwapBins}
@@ -2184,6 +2236,7 @@ export default function App() {
                         setActiveBinId(doc.id);
                         setOpenedSnapshot(doc.bytes.slice());
                         setUndoStack([]);
+                        setImportedHistory([]);
                         setRedoStack([]);
                         setChecksumProfileId(detectChecksumPlugin(doc.bytes).id);
                       }}
@@ -2535,6 +2588,7 @@ export default function App() {
                       setCompareBinId(cId);
                       setOpenedSnapshot(baseBytes.slice());
                       setUndoStack([]);
+                      setImportedHistory([]);
                       setRedoStack([]);
                       setChecksumProfileId(detectChecksumPlugin(baseBytes).id);
                       handleJumpToHex(addr);
@@ -2628,6 +2682,7 @@ export default function App() {
                     onSelectMap={selectMapById}
                     onReplaceBytes={replaceBytesWithHistory}
                     historyEntries={historyEntries}
+                    undoCount={undoStack.length}
                     onUndo={handleUndo}
                     selectedProfileId={checksumProfileId}
                     onSelectProfile={setChecksumProfileId}
@@ -2651,9 +2706,16 @@ export default function App() {
                       showToast(`Added snapshot "${snap.name}" to Multi-Compare`);
                     }}
                     onUpdateHistoryNote={(index, note) => {
-                      setUndoStack((prev) =>
-                        prev.map((entry, idx) => (idx === index ? { ...entry, note } : entry)),
-                      );
+                      if (index < importedHistory.length) {
+                        setImportedHistory((prev) =>
+                          prev.map((entry, idx) => (idx === index ? { ...entry, note } : entry)),
+                        );
+                      } else {
+                        const undoIdx = index - importedHistory.length;
+                        setUndoStack((prev) =>
+                          prev.map((entry, idx) => (idx === undoIdx ? { ...entry, note } : entry)),
+                        );
+                      }
                     }}
                     onAutoFixDiagnostic={handleAutoFixDiagnostic}
                   />
@@ -2730,6 +2792,7 @@ export default function App() {
                     setActiveBinId(found.id);
                     setOpenedSnapshot(found.bytes.slice());
                     setUndoStack([]);
+                    setImportedHistory([]);
                     setRedoStack([]);
                     setChecksumProfileId(detectChecksumPlugin(found.bytes).id);
                   }
@@ -3003,7 +3066,7 @@ export default function App() {
         onQuickSnapshot={handleQuickSnapshot}
         onExportBin={() => setExportReviewOpen(true)}
         onExportDefinition={handleExportDefinition}
-        onPrint={() => window.print()}
+        onPrint={handlePrintReport}
         onSetHeatmapPalette={(p) => {
           handleHeatmapPaletteChange(p);
           showToast(`Heatmap palette: ${p}`);

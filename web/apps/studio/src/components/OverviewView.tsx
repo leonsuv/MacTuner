@@ -36,6 +36,7 @@ import {
   verifyChecksums,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
+import { printHtmlReport } from '../lib/printReport';
 
 export interface OverviewViewProps {
   bytes: Uint8Array;
@@ -347,13 +348,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const handlePrintPdf = () => {
     const html = generateHtmlReport(fileName, compareName, bytes, baselineBytes, xdf);
-    const win = window.open('', '_blank');
-    if (win) {
-      win.document.write(html);
-      win.document.close();
-      win.focus();
-      window.setTimeout(() => win.print(), 250);
-    }
+    printHtmlReport(html);
   };
 
   const handleCopyMarkdown = () => {

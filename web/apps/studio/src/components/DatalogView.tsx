@@ -384,12 +384,18 @@ function parseCsvDatalog(text: string, name: string): DatalogSession | null {
     .filter(Boolean);
   if (lines.length < 3) return null;
 
+  const MAX_CSV_COLS = 128;
+  const MAX_CSV_ROWS = 200_000;
   const sep = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
-  const headers = lines[0].split(sep).map((h) => h.trim().replace(/^"|"$/g, ''));
+  const headers = lines[0]
+    .split(sep)
+    .slice(0, MAX_CSV_COLS)
+    .map((h) => h.trim().replace(/^"|"$/g, ''));
   if (headers.length < 2) return null;
 
   const cols: number[][] = headers.map(() => []);
-  for (let i = 1; i < lines.length; i++) {
+  const rowLimit = Math.min(lines.length, 1 + MAX_CSV_ROWS);
+  for (let i = 1; i < rowLimit; i++) {
     const parts = lines[i].split(sep);
     if (parts.length < 2) continue;
     for (let c = 0; c < headers.length; c++) {
@@ -1134,6 +1140,11 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
   );
 
   const loadCsvFile = useCallback((file: File) => {
+    const MAX_DATALOG_BYTES = 32 * 1024 * 1024;
+    if (file.size > MAX_DATALOG_BYTES) {
+      window.alert(`Datalog file "${file.name}" exceeds the 32 MB size limit.`);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const parsed = parseAdxOrCsvDatalog(String(reader.result ?? ''), file.name);

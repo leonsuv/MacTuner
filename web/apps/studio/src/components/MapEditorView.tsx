@@ -608,6 +608,14 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
     };
   }, [item, bin, compareBin, rows, cols, effectiveSafeRange]);
 
+  const constantVal =
+    item.itemKind.kind === 'constant' ? (tableData.valGrid[0]?.[0] ?? null) : null;
+
+  useEffect(() => {
+    if (item.itemKind.kind !== 'constant') return;
+    setDirectInput(constantVal !== null ? formatDisplayValue(constantVal) : '');
+  }, [item.id, item.itemKind.kind, constantVal, unitSystem, formatDisplayValue]);
+
   const displayValGrid = useMemo(() => {
     if (!unitConv) return tableData.valGrid;
     return tableData.valGrid.map((row) => row.map((v) => (v !== null ? unitConv.toDisplay(v) : null)));
@@ -681,9 +689,9 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
       setAnchorCell(cell);
       setFocusCell(cell);
       setSelectedKeys(new Set([key]));
-      setDirectInput(formatted);
+      setDirectInput(formatDisplayValue(nativeValue));
     },
-    [isLocked, viewMode, unitConv, yLabels, xLabels, item.scaling, commitEngineeringValues],
+    [isLocked, viewMode, unitConv, yLabels, xLabels, item.scaling, commitEngineeringValues, formatDisplayValue],
   );
 
   // Inline axis breakpoint commit
@@ -772,7 +780,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
 
     const val = tableData.valGrid[cell.r]?.[cell.c];
     if (val !== null && val !== undefined) {
-      setDirectInput(scalingFormat(item.scaling, val));
+      setDirectInput(formatDisplayValue(val));
     }
   };
 
@@ -802,7 +810,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
   const handleCellDoubleClick = (cell: Cell) => {
     const val = tableData.valGrid[cell.r]?.[cell.c];
     if (val !== null && val !== undefined) {
-      setDirectInput(scalingFormat(item.scaling, val));
+      setDirectInput(formatDisplayValue(val));
     }
     directInputRef.current?.focus();
     directInputRef.current?.select();
@@ -875,17 +883,15 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
         const rowOut: string[] = [];
         if (withAxes) rowOut.push(yLabels[r] ?? String(r));
         for (let c = c0; c <= c1; c++) {
-          const raw = tableData.rawGrid[r]?.[c];
-          rowOut.push(
-            raw !== null && raw !== undefined ? scalingDisplay(item.scaling, raw, item.data) : '',
-          );
+          const val = tableData.valGrid[r]?.[c];
+          rowOut.push(val !== null && val !== undefined ? formatDisplayValue(val) : '');
         }
         tsvRows.push(rowOut);
       }
       navigator.clipboard?.writeText(TableOps.tsv(tsvRows)).catch(() => {});
       setOpenMenu(null);
     },
-    [selectedKeys, totalCells, cols, xLabels, yLabels, tableData.rawGrid, item.scaling, item.data],
+    [selectedKeys, totalCells, cols, xLabels, yLabels, tableData.valGrid, formatDisplayValue],
   );
 
   const handlePasteFromClipboard = useCallback(() => {
@@ -908,14 +914,15 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
             if (r >= rows || c >= cols) continue;
             const parsed = parseFloat(grid[dr][dc].replace(',', '.'));
             if (Number.isFinite(parsed)) {
-              updates.set(cellKey({ r, c }), parsed);
+              const nativeVal = unitConv ? unitConv.toNative(parsed) : parsed;
+              updates.set(cellKey({ r, c }), nativeVal);
             }
           }
         }
         commitEngineeringValues(updates, `Paste ${updates.size} cell(s)`);
       })
       .catch(() => {});
-  }, [isLocked, selectedKeys, rows, cols, commitEngineeringValues]);
+  }, [isLocked, selectedKeys, rows, cols, unitConv, commitEngineeringValues]);
 
   // Edit operations
   const handleSetDirect = useCallback(
@@ -924,11 +931,16 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
       const text = overrideText ?? directInput;
       const parsed = parseFloat(text.replace(',', '.'));
       if (!Number.isFinite(parsed)) return;
+      const nativeVal = unitConv ? unitConv.toNative(parsed) : parsed;
+      if (!Number.isFinite(nativeVal)) return;
       const updates = new Map<string, number>();
-      for (const k of selectedKeys) updates.set(k, parsed);
-      commitEngineeringValues(updates, `Set ${selectedKeys.size} cell(s) to ${parsed}`);
+      for (const k of selectedKeys) updates.set(k, nativeVal);
+      commitEngineeringValues(
+        updates,
+        `Set ${selectedKeys.size} cell(s) to ${parsed}${activeUnitLabel ? ` ${activeUnitLabel}` : ''}`,
+      );
     },
-    [selectedKeys, directInput, commitEngineeringValues],
+    [selectedKeys, directInput, unitConv, activeUnitLabel, commitEngineeringValues],
   );
 
   const resolvedStep = useMemo(() => {
@@ -1248,20 +1260,37 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
   const handleFlatten = useCallback(() => {
     const val = parseFloat(flattenValText.replace(',', '.'));
     if (!Number.isFinite(val) || selectedKeys.size === 0) return;
+    const nativeVal = unitConv ? unitConv.toNative(val) : val;
+    if (!Number.isFinite(nativeVal)) return;
     setOpenMenu(null);
-    const nextGrid = flattenRange(numericGrid, selectedKeys, val);
+    const nextGrid = flattenRange(numericGrid, selectedKeys, nativeVal);
     const updates = new Map<string, number>();
     for (const k of selectedKeys) {
       const { r, c } = parseCellKey(k);
       updates.set(k, nextGrid[r][c]);
     }
-    commitEngineeringValues(updates, `Flatten ${selectedKeys.size} cells to ${val}`);
-  }, [flattenValText, selectedKeys, numericGrid, commitEngineeringValues]);
+    commitEngineeringValues(
+      updates,
+      `Flatten ${selectedKeys.size} cells to ${val}${activeUnitLabel ? ` ${activeUnitLabel}` : ''}`,
+    );
+  }, [flattenValText, selectedKeys, numericGrid, unitConv, activeUnitLabel, commitEngineeringValues]);
 
   const handleClamp = useCallback(() => {
     if (selectedKeys.size === 0) return;
-    const minV = clampMinText.trim() ? parseFloat(clampMinText.replace(',', '.')) : undefined;
-    const maxV = clampMaxText.trim() ? parseFloat(clampMaxText.replace(',', '.')) : undefined;
+    const rawMin = clampMinText.trim() ? parseFloat(clampMinText.replace(',', '.')) : undefined;
+    const rawMax = clampMaxText.trim() ? parseFloat(clampMaxText.replace(',', '.')) : undefined;
+    const minV =
+      rawMin !== undefined && Number.isFinite(rawMin)
+        ? unitConv
+          ? unitConv.toNative(rawMin)
+          : rawMin
+        : undefined;
+    const maxV =
+      rawMax !== undefined && Number.isFinite(rawMax)
+        ? unitConv
+          ? unitConv.toNative(rawMax)
+          : rawMax
+        : undefined;
     if (minV === undefined && maxV === undefined) return;
     setOpenMenu(null);
     const nextGrid = clampRange(numericGrid, selectedKeys, minV, maxV);
@@ -1271,7 +1300,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
       updates.set(k, nextGrid[r][c]);
     }
     commitEngineeringValues(updates, `Clamp ${selectedKeys.size} cells`);
-  }, [clampMinText, clampMaxText, selectedKeys, numericGrid, commitEngineeringValues]);
+  }, [clampMinText, clampMaxText, selectedKeys, numericGrid, unitConv, commitEngineeringValues]);
 
   // Copy From handler (Compare BIN, another Open BIN, or another XDF map of same dimensions)
   const handleCopyFromSource = useCallback(
@@ -1460,7 +1489,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
           setSelectedKeys(new Set([cellKey(next)]));
           const val = tableData.valGrid[next.r]?.[next.c];
           if (val !== null && val !== undefined) {
-            setDirectInput(scalingFormat(item.scaling, val));
+            setDirectInput(formatDisplayValue(val));
           }
         }
         return;
@@ -1500,7 +1529,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
     cols,
     buildRectSelection,
     tableData.valGrid,
-    item.scaling,
+    formatDisplayValue,
     selectAll,
     handleCopySelection,
     handlePasteFromClipboard,
@@ -1623,6 +1652,18 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
         );
       };
 
+      const placeholderText = val !== null ? formatDisplayValue(val) : '';
+      const applyConstantInput = () => {
+        const rawText = directInput.trim() === '' ? placeholderText : directInput;
+        if (directInput.trim() === '' && rawText !== '') {
+          setDirectInput(rawText);
+        }
+        const p = parseFloat(rawText.replace(',', '.'));
+        if (Number.isFinite(p)) {
+          applyConstant(unitConv ? unitConv.toNative(p) : p);
+        }
+      };
+
       return (
         <div className="flex-1 min-h-0 overflow-y-auto p-6 flex items-start justify-center">
           <div className="w-full max-w-2xl space-y-4">
@@ -1668,24 +1709,20 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                 <input
                   type="text"
                   disabled={isLocked}
-                  value={directInput || (val !== null ? scalingFormat(item.scaling, val) : '')}
+                  value={directInput}
                   onChange={(e) => setDirectInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
-                      const p = parseFloat(directInput.replace(',', '.'));
-                      if (Number.isFinite(p)) applyConstant(p);
+                      applyConstantInput();
                     }
                   }}
-                  placeholder={t('Value')}
+                  placeholder={placeholderText || t('Value')}
                   className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-[#0f1014] border border-white/[0.08] focus:border-[#0a84ff] focus:outline-none text-sm font-mono tabular-nums text-zinc-100 disabled:opacity-45"
                 />
                 <button
                   type="button"
                   disabled={isLocked}
-                  onClick={() => {
-                    const p = parseFloat((directInput || '').replace(',', '.'));
-                    if (Number.isFinite(p)) applyConstant(p);
-                  }}
+                  onClick={applyConstantInput}
                   className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0a84ff] hover:bg-[#1e8fff] disabled:opacity-40 text-white shadow-[0_1px_8px_rgba(10,132,255,0.4)] transition-colors cursor-pointer"
                 >
                   {t('Apply')}

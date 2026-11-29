@@ -4,8 +4,10 @@ set -euo pipefail
 # non-UI engine files + TestSuite directly with swiftc, skipping SwiftUI views.
 
 SDK="${SDKROOT:-/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk}"
-OUT="/tmp/mactuner-tdd-runner"
-MAIN_SWIFT="/tmp/mactuner-tdd-main.swift"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/mactuner-tdd.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+OUT="$TMP_DIR/mactuner-tdd-runner"
+MAIN_SWIFT="$TMP_DIR/mactuner-tdd-main.swift"
 
 cat > "$MAIN_SWIFT" <<'SWIFT'
 import Foundation

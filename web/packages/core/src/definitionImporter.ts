@@ -32,6 +32,9 @@ interface A2LAxisPts {
 }
 
 const MAX_BINARY_SPAN = 64 * 1024 * 1024;
+const MAX_KP_INTERN_SIZE = 16 * 1024 * 1024;
+const MAX_DEFLATE_BLOCKS = 65536;
+const MAX_DIM = 1024;
 
 function stripExtension(filename: string): string {
   const base = filename.split(/[\\/]/).pop() ?? filename;
@@ -378,7 +381,7 @@ export function parseA2L(filename: string, content: string): XDFDefinition {
         const addr = parseFlexibleInt(tokens[i + 4]) ?? 0;
         const rlName = tokens[i + 6];
         const cmName = tokens[i + 8];
-        const maxPts = Math.max(1, parseInt(tokens[i + 9], 10) || 1);
+        const maxPts = Math.min(MAX_DIM, Math.max(1, parseInt(tokens[i + 9], 10) || 1));
         axisPts.set(name, {
           address: addr,
           count: maxPts,
@@ -438,7 +441,7 @@ export function parseA2L(filename: string, content: string): XDFDefinition {
 
             if (k + 5 < aEnd) {
               aCompu = compuMethods.get(tokens[k + 4]) ?? aCompu;
-              aCount = Math.max(1, parseInt(tokens[k + 5], 10) || 1);
+              aCount = Math.min(MAX_DIM, Math.max(1, parseInt(tokens[k + 5], 10) || 1));
             }
             const aSc = createScaling(aCompu.equation, aCompu.units, aCompu.decimals, 1);
 
@@ -473,7 +476,7 @@ export function parseA2L(filename: string, content: string): XDFDefinition {
               } else if (tokens[m] === '/begin' && m + 1 < aEnd && tokens[m + 1] === 'FIX_AXIS_PAR_LIST') {
                 const lEnd = findA2LEnd(tokens, m + 2, 'FIX_AXIS_PAR_LIST');
                 const vals: number[] = [];
-                for (let p = m + 2; p < lEnd; p++) {
+                for (let p = m + 2; p < lEnd && vals.length < MAX_DIM; p++) {
                   const v = parseFloat(tokens[p]);
                   if (Number.isFinite(v)) vals.push(v);
                 }
@@ -701,8 +704,14 @@ export function parseCSVDefinition(filename: string, content: string): XDFDefini
     const addr = parseFlexibleInt(fields[addrIdx]);
     if (!title || addr === null || addr < 0) continue;
 
-    const rows = Math.max(1, rowsIdx >= 0 && rowsIdx < fields.length ? parseInt(fields[rowsIdx], 10) || 1 : 1);
-    const cols = Math.max(1, colsIdx >= 0 && colsIdx < fields.length ? parseInt(fields[colsIdx], 10) || 1 : 1);
+    const rows = Math.min(
+      MAX_DIM,
+      Math.max(1, rowsIdx >= 0 && rowsIdx < fields.length ? parseInt(fields[rowsIdx], 10) || 1 : 1),
+    );
+    const cols = Math.min(
+      MAX_DIM,
+      Math.max(1, colsIdx >= 0 && colsIdx < fields.length ? parseInt(fields[colsIdx], 10) || 1 : 1),
+    );
 
     const bitsRaw = (bitsIdx >= 0 && bitsIdx < fields.length ? fields[bitsIdx] : '16').toLowerCase();
     let bits = 16;
@@ -910,6 +919,11 @@ function buildHuffTable(lengths: Uint8Array, offset: number, count: number): Huf
     if (len > maxBits) maxBits = len;
     counts[len]++;
   }
+  let left = 1;
+  for (let b = 1; b <= 15; b++) {
+    left = (left << 1) - counts[b];
+    if (left < 0) return null; // oversubscribed Huffman tree
+  }
   const offsets = new Int32Array(16);
   let total = 0;
   for (let b = 1; b <= 15; b++) {
@@ -961,7 +975,11 @@ const FIXED_DIST_TABLE: HuffTable = (() => {
   return buildHuffTable(lens, 0, 32)!;
 })();
 
-function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
+function inflateRaw(
+  src: Uint8Array,
+  expectedSize: number,
+  maxOut: number = MAX_KP_INTERN_SIZE,
+): Uint8Array | null {
   let bytePos = 0;
   let bitBuf = 0;
   let bitCnt = 0;
@@ -988,7 +1006,9 @@ function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
       code |= bit;
       const count = tbl.counts[len];
       if (code - count < first) {
-        return tbl.symbols[index + (code - first)];
+        const symIdx = index + (code - first);
+        if (symIdx < 0 || symIdx >= tbl.symbols.length) return -1;
+        return tbl.symbols[symIdx];
       }
       index += count;
       first = (first + count) << 1;
@@ -997,11 +1017,13 @@ function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
     return -1;
   };
 
-  let out = new Uint8Array(Math.max(256, expectedSize));
+  const maxExpanded = Math.min(maxOut, Math.max(65536, src.length * 100));
+  let out = new Uint8Array(Math.min(Math.max(256, expectedSize), 65536));
   let outPos = 0;
   const ensure = (extra: number): boolean => {
+    if (extra < 0 || outPos + extra > maxExpanded) return false;
     if (outPos + extra <= out.length) return true;
-    const nextCap = Math.min(MAX_BINARY_SPAN, Math.max(out.length * 2, outPos + extra));
+    const nextCap = Math.min(maxExpanded, Math.max(out.length * 2, outPos + extra));
     if (nextCap < outPos + extra) return false;
     const next = new Uint8Array(nextCap);
     next.set(out.subarray(0, outPos));
@@ -1010,7 +1032,9 @@ function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
   };
 
   let isFinal = 0;
+  let blockCount = 0;
   while (isFinal === 0) {
+    if (++blockCount > MAX_DEFLATE_BLOCKS) return null;
     isFinal = readBits(1);
     const btype = readBits(2);
     if (isFinal < 0 || btype < 0) return null;
@@ -1051,19 +1075,25 @@ function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
         let idx = 0;
         while (idx < totalLens) {
           const sym = decodeSym(clTbl);
-          if (sym < 0) return null;
+          if (!Number.isInteger(sym) || sym < 0) return null;
           if (sym < 16) {
             allLens[idx++] = sym;
           } else if (sym === 16) {
             if (idx === 0) return null;
-            const rep = readBits(2) + 3;
+            const extra = readBits(2);
+            if (extra < 0) return null;
+            const rep = extra + 3;
             const prev = allLens[idx - 1];
             for (let r = 0; r < rep && idx < totalLens; r++) allLens[idx++] = prev;
           } else if (sym === 17) {
-            const rep = readBits(3) + 3;
+            const extra = readBits(3);
+            if (extra < 0) return null;
+            const rep = extra + 3;
             for (let r = 0; r < rep && idx < totalLens; r++) allLens[idx++] = 0;
           } else if (sym === 18) {
-            const rep = readBits(7) + 11;
+            const extra = readBits(7);
+            if (extra < 0) return null;
+            const rep = extra + 11;
             for (let r = 0; r < rep && idx < totalLens; r++) allLens[idx++] = 0;
           } else {
             return null;
@@ -1078,7 +1108,7 @@ function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
 
       for (;;) {
         const sym = decodeSym(litTbl);
-        if (sym < 0) return null;
+        if (!Number.isInteger(sym) || sym < 0) return null;
         if (sym < 256) {
           if (!ensure(1)) return null;
           out[outPos++] = sym;
@@ -1092,7 +1122,7 @@ function inflateRaw(src: Uint8Array, expectedSize: number): Uint8Array | null {
           const length = LEN_BASE[lIdx] + extraL;
 
           const dSym = decodeSym(distTbl);
-          if (dSym < 0 || dSym >= DIST_BASE.length) return null;
+          if (!Number.isInteger(dSym) || dSym < 0 || dSym >= DIST_BASE.length) return null;
           const extraD = DIST_EXTRA[dSym] > 0 ? readBits(DIST_EXTRA[dSym]) : 0;
           if (extraD < 0) return null;
           const dist = DIST_BASE[dSym] + extraD;
@@ -1141,10 +1171,11 @@ function extractZipEntry(
     if (entryName === targetName) {
       const payload = bytes.subarray(dataStart, dataStart + compSize);
       if (method === 0) {
+        if (payload.length > MAX_KP_INTERN_SIZE) return null;
         return new Uint8Array(payload);
       }
-      if (method === 8 && uncompSize > 0 && uncompSize < MAX_BINARY_SPAN) {
-        return inflateRaw(payload, uncompSize);
+      if (method === 8 && uncompSize > 0 && uncompSize <= MAX_KP_INTERN_SIZE) {
+        return inflateRaw(payload, uncompSize, MAX_KP_INTERN_SIZE);
       }
       return null;
     }

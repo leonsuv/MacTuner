@@ -28,8 +28,25 @@ function fmtNum(v: number): string {
   return String(rounded);
 }
 
+function neutralizeCsvFormula(s: string): string {
+  if (!s) return s;
+  const lead = s[0];
+  if (lead === '\t' || lead === '\r' || lead === '\n') {
+    return `'${s}`;
+  }
+  const trimmed = s.trimStart();
+  const first = trimmed[0];
+  if (first === '=' || first === '+' || first === '-' || first === '@') {
+    if ((first === '+' || first === '-') && /^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) {
+      return s;
+    }
+    return `'${s}`;
+  }
+  return s;
+}
+
 function csvEsc(s: string): string {
-  return s.replace(/;/g, ',').replace(/\r?\n/g, ' ');
+  return neutralizeCsvFormula(s.replace(/;/g, ',').replace(/\r?\n/g, ' '));
 }
 
 function a2lEsc(s: string): string {
