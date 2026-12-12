@@ -27,7 +27,9 @@
   <a href="#building">Building</a>
 </p>
 
-![MacTuner 4: Jewel-Tile Thermal Heatmap, Interactive 3D Surface, Catmull-Rom 2D Curves and Multi-Cell ECU Calibration](docs/v4.0-map-editor.png)
+
+https://github.com/user-attachments/assets/e362652c-67b3-4466-adb7-9eaf0b939147
+
 
 **MacTuner** is a fast, local-first **ECU &amp; TCU map editor** for **macOS 14+ (Apple Silicon M1–M4 &amp; Intel), Windows, Linux, and the browser** — no Wine, no Parallels VM, no cloud uploads, and no hardware dongle. Built with **TypeScript, React, Canvas, and Tauri v2**, every binary edit is non-destructive, undoable, and strictly byte-exact.
 
