@@ -261,7 +261,6 @@ describe('@mactuner/core — 11 Checksum Plugins, Manual Range Patcher & CVN/Com
       'simos18',
       'continental-sid',
       'bmw-ms4x',
-      'bmw-mevd17',
       'temic-dq381',
       'temic-dl501',
       'crc32-footer',
@@ -277,6 +276,17 @@ describe('@mactuner/core — 11 Checksum Plugins, Manual Range Patcher & CVN/Com
       const after = verifyChecksums(fixed.bytes, bigBin, pid);
       expect(after.invalidCount).toBe(0);
     }
+
+    // BMW MEVD17 without PFLASH block headers stays safely read-only (never overwrites fixed offsets)
+    const mevdNoHdr = verifyChecksums(bigBin, null, 'bmw-mevd17');
+    expect(mevdNoHdr.pluginId).toBe('bmw-mevd17');
+    expect(mevdNoHdr.canFix).toBe(false);
+    expect(mevdNoHdr.blocks.length).toBe(0);
+    expect(mevdNoHdr.advisoryWarning).toBeTruthy();
+    const mevdNoHdrFixed = fixChecksums(bigBin, 'bmw-mevd17');
+    expect(mevdNoHdrFixed.fixedCount).toBe(0);
+    expect(mevdNoHdrFixed.patches).toEqual([]);
+    expect(mevdNoHdrFixed.bytes.every((b, idx) => b === bigBin[idx])).toBe(true);
 
     // Temic DQ250 stays safely read-only (canFix === false)
     const dq250 = verifyChecksums(bigBin, null, 'temic-dq250');
@@ -381,6 +391,98 @@ describe('@mactuner/core — 11 Checksum Plugins, Manual Range Patcher & CVN/Com
     const withCvn = applyPatches(fixed.bytes, [cvnPatch!]);
     const cvnAfter = computeCVN(withCvn);
     expect(cvnAfter.cvnHex).toBe('12345678');
+  });
+
+  it('identifies BMW MEVD17.2.G, parses zero-terminated SWE blocks, and repairs nested ADD16 sub-blocks innermost-first', () => {
+    const bin = new Uint8Array(0x6000);
+    for (let i = 0; i < bin.length; i++) bin[i] = (i * 29 + 3) & 0xff;
+    const baseV = 0x80000000;
+
+    // BMW MEVD17.2.G ASCII marker inside first 256 KB
+    new TextEncoder().encodeInto('MEVD172G__', bin.subarray(0x001a));
+
+    // TPROT/OTP block (0x20) at 0x0400 with 0xDEADBEEF terminator -> stays write-protected
+    const tHdr = 0x0400;
+    const tSize = 0x0400;
+    writeU32LE(bin, tHdr, 0x00800020);
+    writeU32LE(bin, tHdr + 4, tSize);
+    writeU32LE(bin, tHdr + 0x0c, baseV + tHdr + tSize - 4);
+    writeU32LE(bin, tHdr + 0x2c, 1);
+    writeU32LE(bin, tHdr + 0x40, 0xfadecafe);
+    writeU32LE(bin, tHdr + 0x44, 0xcafeaffe);
+    writeU32LE(bin, tHdr + tSize - 4, 0xdeadbeef);
+    writeU32LE(bin, tHdr + 0x34 + 0x04, baseV + tHdr);
+    writeU32LE(bin, tHdr + 0x34 + 0x08, baseV + tHdr + tSize - 5);
+    writeU32LE(bin, tHdr + 0x34 + 0x0c, 0xfadecafe);
+    writeU32LE(bin, tHdr + 0x34 + 0x10, 0xcafeaffe);
+    bin[tHdr + 0x34 + 0x1c] = 0x00;
+
+    // BMW SWE Calibration block (0x60) at 0x2000, size 0x2004, ending at 0x4000 zero gap (term === 0x00000000)
+    // Header lists outer ADD16 sub-block #0 BEFORE nested inner ADD16 sub-block #1, matching real MEVD17.2.G
+    const calHdr = 0x2000;
+    const calSize = 0x2004;
+    writeU32LE(bin, calHdr, 0x00000060);
+    writeU32LE(bin, calHdr + 4, calSize);
+    writeU32LE(bin, calHdr + 0x0c, baseV + calHdr + calSize - 4); // 0x80004000
+    writeU32LE(bin, calHdr + 0x2c, 2);
+    writeU32LE(bin, calHdr + 0x40, 0xfadecafe);
+    writeU32LE(bin, calHdr + 0x44, 0xcafeaffe);
+    writeU32LE(bin, calHdr + calSize - 4, 0x00000000); // zeroed SWE gap, not 0xDEADBEEF
+
+    // Sub #0 (outer): [0x2000..0x4000), ADD16 -> patches 0x3FFC
+    const sub0 = calHdr + 0x34;
+    bin[sub0] = 0x60;
+    writeU32LE(bin, sub0 + 0x04, baseV + 0x2000);
+    writeU32LE(bin, sub0 + 0x08, baseV + 0x3fff);
+    writeU32LE(bin, sub0 + 0x0c, 0xfadecafe);
+    writeU32LE(bin, sub0 + 0x10, 0xcafeaffe);
+    bin[sub0 + 0x1c] = 0x10; // ADD16
+
+    // Sub #1 (inner, nested inside Sub #0): [0x2800..0x2C00), ADD16 -> patches 0x2BFC
+    const sub1 = calHdr + 0x54;
+    bin[sub1] = 0x61;
+    writeU32LE(bin, sub1 + 0x04, baseV + 0x2800);
+    writeU32LE(bin, sub1 + 0x08, baseV + 0x2bff);
+    writeU32LE(bin, sub1 + 0x0c, 0xfadecafe);
+    writeU32LE(bin, sub1 + 0x10, 0xcafeaffe);
+    bin[sub1 + 0x1c] = 0x10; // ADD16
+
+    const ecu = identifyECU(bin);
+    expect(ecu.ecuFamily).toBe('Bosch MEVD17.2.G');
+    expect(ecu.architecture).toBe('TriCore TC1797');
+    expect(ecu.hasTPROT).toBe(true);
+
+    expect(detectChecksumPlugin(bin).id).toBe('bmw-mevd17');
+
+    const before = verifyChecksums(bin);
+    expect(before.pluginId).toBe('bmw-mevd17');
+    expect(before.tprotBlockCount).toBe(1);
+    expect(before.blocks.length).toBe(3); // 1 TPROT + 2 CAL ADD16 sub-blocks
+    expect(before.invalidCount).toBe(2);
+
+    // Single-pass repair must fix inner Sub #1 before outer Sub #0 so both verify cleanly
+    const fixed = fixChecksums(bin, 'bmw-mevd17');
+    expect(fixed.fixedCount).toBe(2);
+    const after = verifyChecksums(fixed.bytes, bin, 'bmw-mevd17');
+    expect(after.invalidCount).toBe(0);
+    expect(after.tprotBlockCount).toBe(1);
+    // Zero gap at calHdr + calSize - 4 must remain untouched
+    expect(
+      (fixed.bytes[0x4000] |
+        (fixed.bytes[0x4001] << 8) |
+        (fixed.bytes[0x4002] << 16) |
+        (fixed.bytes[0x4003] << 24)) >>>
+        0,
+    ).toBe(0);
+
+    // Flipping a byte inside inner Sub #1 AND another outside so Sub #0 accidentally cancels out
+    // still leaves both valid after a single fixChecksums() call (proving innermost-first order)
+    const edited = fixed.bytes.slice();
+    edited[0x2900] ^= 0x01;
+    edited[0x3000] ^= 0x01;
+    const refixed = fixChecksums(edited, 'bmw-mevd17');
+    const afterRefix = verifyChecksums(refixed.bytes, fixed.bytes, 'bmw-mevd17');
+    expect(afterRefix.invalidCount).toBe(0);
   });
 
   it('supports manualRangePatch for crc32 (in-range GF(2) & external footer), add32, and add16', () => {
