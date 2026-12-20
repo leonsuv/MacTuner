@@ -130,10 +130,11 @@ export const CHECKSUM_PLUGINS: readonly ChecksumPluginInfo[] = [
     id: 'bmw-mevd17',
     name: 'BMW Bosch MEVD17.2 (N20/N55/S55)',
     family: 'BMW MEVD17',
-    description: 'Verifies and corrects TriCore CRC-32 calibration blocks in BMW MEVD17.2 binaries.',
+    description:
+      'Parses Bosch TriCore PFLASH block headers (0xFADECAFE/0xCAFEAFFE): verifies and repairs CRC32 GF(2), ADD32, and ADD16 blocks while protecting TPROT/OTP.',
     canFix: true,
     advisoryWarning:
-      'BMW MEVD17 uses Bosch TPROT + RSA signatures. Calibration CRC-32 blocks are corrected; handle RSA signing via your flash tool.',
+      'BMW MEVD17 uses Bosch TPROT + RSA-1024/2048 SWE signatures. PFLASH block checksums are corrected; RSA signing/unlock is handled by your flash tool.',
   },
   {
     id: 'temic-dq250',
@@ -661,7 +662,7 @@ function parseBoschMed17Blocks(bin: Uint8Array): BoschMed17Block[] {
         numCS <= 8
       ) {
         const term = readU32LE(bin, hdr + size - 4);
-        if (term === 0xdeadbeef) {
+        if (term === 0xdeadbeef || term === 0x00000000 || term === 0xffffffff) {
           const typeID = blockID & 0xff;
           const isOTP = (blockID & 0x00800000) !== 0;
           const blockStartV = (blockEndV - size + 4) >>> 0;
@@ -700,7 +701,10 @@ function parseBoschMed17Blocks(bin: Uint8Array): BoschMed17Block[] {
                 const fStart = (cStart - canonBase) >>> 0;
                 const fEnd = ((cEnd - canonBase) >>> 0) + 1;
                 if (fStart >= 0 && fEnd <= bin.length && fEnd - fStart >= 8) {
-                  const patchOffset = algo === 0x00 ? epilogAdjust : fEnd - 4;
+                  const patchOffset =
+                    algo === 0x00 && epilogAdjust >= fStart && epilogAdjust + 4 <= fEnd
+                      ? epilogAdjust
+                      : fEnd - 4;
                   subBlocks.push({
                     id: csID,
                     csStartVirtual: csStartV,
@@ -715,6 +719,11 @@ function parseBoschMed17Blocks(bin: Uint8Array): BoschMed17Block[] {
                 }
               }
             }
+          }
+
+          if (subBlocks.length === 0) {
+            i += 4;
+            continue;
           }
 
           blocks.push({
@@ -920,7 +929,7 @@ export function correctCvnInPlace(
   let patchOffset = -1;
 
   const pid = pluginId ? normalizePluginId(pluginId) : null;
-  if (!pid || pid === 'bosch-med17') {
+  if (!pid || pid === 'bosch-med17' || pid === 'bmw-mevd17') {
     const med17Blocks = parseBoschMed17Blocks(bytes);
     if (med17Blocks.length > 0) {
       const info = findBoschMed17CVN(bytes, med17Blocks);
@@ -1408,71 +1417,87 @@ function verifyBoschME7(bin: Uint8Array, cmp?: Uint8Array | null): ChecksumRepor
   });
 }
 
-// 2. Bosch MED17 / EDC17
-function verifyBoschMed17(bin: Uint8Array, cmp?: Uint8Array | null): ChecksumReport {
-  const info = getPluginInfo('bosch-med17');
-  const parsed = parseBoschMed17Blocks(bin);
+function verifyParsedMed17Blocks(
+  info: ChecksumPluginInfo,
+  bin: Uint8Array,
+  cmp: Uint8Array | null | undefined,
+  parsed: BoschMed17Block[],
+): ChecksumReport {
   const blocks: ChecksumBlock[] = [];
   let tprotBlockCount = 0;
   let variantString: string | undefined;
 
-  if (parsed.length > 0) {
-    for (let bIdx = 0; bIdx < parsed.length; bIdx++) {
-      const blk = parsed[bIdx];
-      if (blk.variantString) variantString = blk.variantString;
-      if (blk.isTPROTProtected) tprotBlockCount++;
-      const triage: ChecksumTriage = blk.isTPROTProtected ? 'uncorrectable' : 'corrected';
+  for (let bIdx = 0; bIdx < parsed.length; bIdx++) {
+    const blk = parsed[bIdx];
+    if (blk.variantString) variantString = blk.variantString;
+    if (blk.isTPROTProtected) tprotBlockCount++;
+    const triage: ChecksumTriage = blk.isTPROTProtected ? 'uncorrectable' : 'corrected';
 
-      for (let sIdx = 0; sIdx < blk.subBlocks.length; sIdx++) {
-        const sub = blk.subBlocks[sIdx];
-        let computed: number;
-        let algorithm: string;
-        if (sub.algorithmByte === 0x00) {
-          computed = crc32Seeded(bin, sub.fileStart, sub.fileEnd, sub.seed, 0);
-          algorithm = 'CRC32-GF(2)';
-        } else if (sub.algorithmByte === 0x01) {
-          computed = boschADD32(bin, sub.fileStart, sub.fileEnd, sub.seed);
-          algorithm = 'ADD32';
-        } else if (sub.algorithmByte === 0x10) {
-          computed = boschADD16(bin, sub.fileStart, sub.fileEnd, sub.seed);
-          algorithm = 'ADD16';
-        } else {
-          computed = crc32Seeded(bin, sub.fileStart, sub.fileEnd, sub.seed, 0);
-          algorithm = `Algo 0x${sub.algorithmByte.toString(16).toUpperCase().padStart(2, '0')}`;
-        }
-        const expected =
-          sub.algorithmByte === 0x00 && sub.expected === 0xcafeaffe ? 0x35015001 : sub.expected;
-        blocks.push({
-          id: `med17-blk-${bIdx}-sub-${sIdx}`,
-          name: `${blk.typeName} #${sIdx + 1}`,
-          algorithm,
-          start: sub.fileStart,
-          end: sub.fileEnd,
-          storedHex: hex32(expected),
-          computedHex: hex32(computed),
-          valid: computed === expected,
-          triage,
-          storeAddress: sub.patchOffset,
-        });
+    for (let sIdx = 0; sIdx < blk.subBlocks.length; sIdx++) {
+      const sub = blk.subBlocks[sIdx];
+      let computed: number;
+      let algorithm: string;
+      if (sub.algorithmByte === 0x00) {
+        computed = crc32Seeded(bin, sub.fileStart, sub.fileEnd, sub.seed, 0);
+        algorithm = 'CRC32-GF(2)';
+      } else if (sub.algorithmByte === 0x01) {
+        computed = boschADD32(bin, sub.fileStart, sub.fileEnd, sub.seed);
+        algorithm = 'ADD32';
+      } else if (sub.algorithmByte === 0x10) {
+        computed = boschADD16(bin, sub.fileStart, sub.fileEnd, sub.seed);
+        algorithm = 'ADD16';
+      } else {
+        computed = crc32Seeded(bin, sub.fileStart, sub.fileEnd, sub.seed, 0);
+        algorithm = `Algo 0x${sub.algorithmByte.toString(16).toUpperCase().padStart(2, '0')}`;
       }
+      const expected =
+        sub.algorithmByte === 0x00 && sub.expected === 0xcafeaffe ? 0x35015001 : sub.expected;
+      blocks.push({
+        id: `${info.id}-blk-${bIdx}-sub-${sIdx}`,
+        name: `${blk.typeName} #${sIdx + 1}`,
+        algorithm,
+        start: sub.fileStart,
+        end: sub.fileEnd,
+        storedHex: hex32(expected),
+        computedHex: hex32(computed),
+        valid: computed === expected,
+        triage,
+        storeAddress: sub.patchOffset,
+      });
     }
-
-    const cvnInfo = findBoschMed17CVN(bin, parsed) ?? computeCVN(bin);
-    const advisoryWarning =
-      tprotBlockCount > 0
-        ? `${tprotBlockCount} OTP/TPROT-protected block(s) detected (marked uncorrectable and write-protected). Calibration blocks can be corrected via GF(2)/ADD32/ADD16.`
-        : undefined;
-
-    return finalizeReport(info, bin, cmp, blocks, 4, {
-      canFix: blocks.some((b) => b.triage !== 'uncorrectable'),
-      tprotBlockCount,
-      advisoryWarning,
-      cvnHex: cvnInfo.cvnHex,
-      compTestCVNHex: cvnInfo.compTestCVNHex,
-      compTestPatchOffset: cvnInfo.compTestPatchOffset,
-      detectedVariantString: variantString,
-    });
   }
+
+  const cvnInfo = findBoschMed17CVN(bin, parsed) ?? computeCVN(bin);
+  const tprotNotice =
+    tprotBlockCount > 0
+      ? `${tprotBlockCount} OTP/TPROT-protected block(s) detected (marked uncorrectable and write-protected). Calibration blocks can be corrected via GF(2)/ADD32/ADD16.`
+      : undefined;
+  const advisoryWarning =
+    info.advisoryWarning && tprotNotice
+      ? `${info.advisoryWarning} ${tprotNotice}`
+      : info.advisoryWarning ?? tprotNotice;
+
+  return finalizeReport(info, bin, cmp, blocks, 4, {
+    canFix: blocks.some((b) => b.triage !== 'uncorrectable'),
+    tprotBlockCount,
+    advisoryWarning,
+    cvnHex: cvnInfo.cvnHex,
+    compTestCVNHex: cvnInfo.compTestCVNHex,
+    compTestPatchOffset: cvnInfo.compTestPatchOffset,
+    detectedVariantString: variantString,
+  });
+}
+
+// 2. Bosch MED17 / EDC17
+function verifyBoschMed17(bin: Uint8Array, cmp?: Uint8Array | null): ChecksumReport {
+  const info = getPluginInfo('bosch-med17');
+  const parsed = parseBoschMed17Blocks(bin);
+  if (parsed.length > 0) {
+    return verifyParsedMed17Blocks(info, bin, cmp, parsed);
+  }
+
+  const blocks: ChecksumBlock[] = [];
+  let tprotBlockCount = 0;
 
   // Secondary check: simplified 0xFADECAFE/0xCAFEAFFE header (without 0xDEADBEEF terminator)
   if (bin.length >= 0x80) {
@@ -1694,19 +1719,19 @@ function verifyBmwMS4x(bin: Uint8Array, cmp?: Uint8Array | null): ChecksumReport
   });
 }
 
-// 7. BMW Bosch MEVD17.2
+// 7. BMW Bosch MEVD17.2 (uses real Bosch TriCore PFLASH headers; read-only advisory if absent)
 function verifyBmwMEVD17(bin: Uint8Array, cmp?: Uint8Array | null): ChecksumReport {
-  return verifySectorCRC32(
-    'bmw-mevd17',
-    bin,
-    cmp,
-    [
-      { label: 'MEVD17 CAL Block A', start: 0x040000, end: 0x080000 },
-      { label: 'MEVD17 CAL Block B', start: 0x080000, end: 0x100000 },
-      { label: 'MEVD17 CAL Block C', start: 0x100000, end: 0x180000 },
-    ],
-    { fallbackFullImage: bin.length < 0x080000 },
-  );
+  const info = getPluginInfo('bmw-mevd17');
+  const parsed = parseBoschMed17Blocks(bin);
+  if (parsed.length > 0) {
+    return verifyParsedMed17Blocks(info, bin, cmp, parsed);
+  }
+  return finalizeReport(info, bin, cmp, [], 4, {
+    canFix: false,
+    advisoryWarning:
+      'No Bosch TriCore PFLASH block headers (0xFADECAFE/0xCAFEAFFE) found in this binary. MacTuner will not overwrite fixed offsets — let your flash tool finalize MEVD17.2 checksums and RSA signatures.',
+    cvnHex: computeCVN(bin).cvnHex,
+  });
 }
 
 // 8. Temic DQ250 / DSG (read-only advisory)
@@ -1831,9 +1856,10 @@ function resolvePluginId(bin: Uint8Array, pluginId?: string): ChecksumPluginId {
     if (normalized) return normalized;
   }
 
-  if (hasBoschMed17PflashHeaders(bin)) return 'bosch-med17';
-
   const head = readAsciiHead(bin, 262_144);
+  if (hasBoschMed17PflashHeaders(bin)) {
+    return head.includes('MEVD17') ? 'bmw-mevd17' : 'bosch-med17';
+  }
   if (
     bin.length >= 4_194_304 &&
     (head.includes('MG1CS') || head.includes('MD1CS') || head.includes('MD1CP') || head.includes('MG1MD1'))
@@ -1948,8 +1974,9 @@ export function fixChecksums(
     return { bytes: new Uint8Array(bin), patches: [], fixedCount: 0 };
   }
 
-  // Full two-pass Bosch MED17/EDC17 TriCore PFLASH repair (Pass 1: ADD32/ADD16, Pass 2: CRC32 GF(2))
-  if (pid === 'bosch-med17') {
+  // Full two-pass Bosch MED17/EDC17/MEVD17 TriCore PFLASH repair (Pass 1: ADD32/ADD16, Pass 2: CRC32 GF(2))
+  // Sub-blocks are sorted innermost-first so nested blocks never invalidate their enclosing parent.
+  if (pid === 'bosch-med17' || pid === 'bmw-mevd17') {
     const parsed = parseBoschMed17Blocks(bin);
     if (parsed.length > 0) {
       const working = new Uint8Array(bin);
@@ -1957,7 +1984,10 @@ export function fixChecksums(
       for (let pass = 0; pass < 2; pass++) {
         for (const blk of parsed) {
           if (blk.isTPROTProtected) continue;
-          for (const sub of blk.subBlocks) {
+          const sortedSubs = [...blk.subBlocks].sort(
+            (a, b) => (a.fileEnd - a.fileStart) - (b.fileEnd - b.fileStart),
+          );
+          for (const sub of sortedSubs) {
             const isCRC = sub.algorithmByte === 0x00;
             if ((pass === 0 && isCRC) || (pass === 1 && !isCRC)) continue;
             if (sub.patchOffset < sub.fileStart || sub.patchOffset + 4 > sub.fileEnd) continue;
@@ -2002,6 +2032,9 @@ export function fixChecksums(
         }
       }
       return { bytes: working, patches, fixedCount: patches.length };
+    }
+    if (pid === 'bmw-mevd17') {
+      return { bytes: new Uint8Array(bin), patches: [], fixedCount: 0 };
     }
   }
 
