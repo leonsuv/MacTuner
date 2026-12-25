@@ -1,5 +1,5 @@
 import { identifyECU } from './ecuIdentifier';
-import { DtcEntry, DtcScanResult, IDENTITY_SCALING, XDFItem } from './types';
+import { DtcEntry, DtcScanResult, IDENTITY_SCALING, XDFItem, createScaling } from './types';
 
 function readU16(bytes: Uint8Array, off: number, lsb: boolean): number {
   return lsb
@@ -77,9 +77,127 @@ function detectEndianness(bytes: Uint8Array): { lsb: boolean; familyHint: string
   };
 }
 
+const CUMMINS_UNUSED_FAULT = 9999;
+
 /**
- * OEM Diagnostic Trouble Code (DTC) table scanner for Bosch & Siemens/Continental ECUs.
+ * Cummins (big-endian) DTC tables. Two length-prefixed u16 tables describe the same set of codes,
+ * so a match is self-verifying:
+ * - a sorted list: `count`, then `count` strictly ascending codes
+ * - a fault-slot table: `byte length`, then one code per ECU fault slot (0 = no SAE code)
+ * An optional third table with the same byte length holds the Cummins fault number per slot
+ * (9999 = unused slot). No enable switches are identified, so entries are read-only.
+ */
+function scanCumminsDtcs(bytes: Uint8Array): DtcScanResult | null {
+  const MIN_CODES = 64;
+  const MAX_CODES = 2048;
+  const MAX_SLOTS = 4096;
+  const u16 = (off: number) => (bytes[off] << 8) | bytes[off + 1];
+
+  const readSortedList = (at: number): Set<number> | null => {
+    const count = u16(at);
+    if (count < MIN_CODES || count > MAX_CODES || at + 2 + count * 2 > bytes.length) return null;
+    const codes = new Set<number>();
+    let prev = 0;
+    for (let i = 0; i < count; i++) {
+      const code = u16(at + 2 + i * 2);
+      // P0xxx-P3xxx or U0xxx-U3xxx; unlike Bosch tables these include hex digits (P06A4).
+      if (code <= prev || (code >= 0x4000 && code < 0xc000)) return null;
+      codes.add(code);
+      prev = code;
+    }
+    // The fault numbers (at most 9999) have the same sorted-list + slot-table layout.
+    // Only a real DTC list reaches the U-code range.
+    return prev >= 0xc000 ? codes : null;
+  };
+
+  const readSlotTable = (at: number, codes: Set<number>): number[] | null => {
+    const byteLength = u16(at);
+    const slots = byteLength / 2;
+    if (byteLength % 2 !== 0 || slots < codes.size || slots > MAX_SLOTS) return null;
+    if (at + 2 + byteLength > bytes.length) return null;
+    const out: number[] = [];
+    const seen = new Set<number>();
+    for (let i = 0; i < slots; i++) {
+      const code = u16(at + 2 + i * 2);
+      if (code !== 0) {
+        if (!codes.has(code)) return null;
+        seen.add(code);
+      }
+      out.push(code);
+    }
+    return seen.size === codes.size ? out : null;
+  };
+
+  const readFaultNumbers = (at: number, slotCodes: number[]): number[] | null => {
+    if (u16(at) !== slotCodes.length * 2 || at + 2 + slotCodes.length * 2 > bytes.length) return null;
+    const out: number[] = [];
+    let unused = 0;
+    for (let i = 0; i < slotCodes.length; i++) {
+      const fault = u16(at + 2 + i * 2);
+      if (fault === CUMMINS_UNUSED_FAULT) {
+        if (slotCodes[i] !== 0) return null;
+        unused++;
+      }
+      out.push(fault);
+    }
+    return unused > 0 && new Set(out).size > slotCodes.length / 4 ? out : null;
+  };
+
+  for (let listAt = 0; listAt + 2 <= bytes.length; listAt += 2) {
+    const codes = readSortedList(listAt);
+    if (!codes) continue;
+
+    for (let slotAt = 0; slotAt + 2 <= bytes.length; slotAt += 2) {
+      // The sorted list is not a slot table, even if its count happens to look like a length.
+      if (slotAt === listAt) continue;
+      const slotCodes = readSlotTable(slotAt, codes);
+      if (!slotCodes) continue;
+
+      let faults: number[] | null = null;
+      for (let at = 0; at + 2 <= bytes.length && !faults; at += 2) {
+        if (at !== slotAt) faults = readFaultNumbers(at, slotCodes);
+      }
+
+      const familyHint = faults ? 'Cummins' : 'Indexed DTC table';
+      const base = slotAt + 2;
+      const entries: DtcEntry[] = [];
+      slotCodes.forEach((code, slot) => {
+        if (code === 0) return;
+        const addr = base + slot * 2;
+        entries.push({
+          id: addr,
+          pCode: formatSAECode(code),
+          rawCode: code,
+          codeAddress: addr,
+          switchAddress: -1,
+          switchBytes: 0,
+          errorClass: 0,
+          currentValue: code,
+          isDisabled: false,
+          tableIndex: slot,
+          familyHint,
+          ...(faults ? { faultNumber: faults[slot] } : {}),
+          readOnly: true,
+        });
+      });
+      return {
+        entries,
+        codeTableAddress: base,
+        switchTableAddress: -1,
+        stride: 2,
+        endianness: 'BE',
+        familyHint,
+        p0607Anchored: false,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * OEM Diagnostic Trouble Code (DTC) table scanner for Bosch, Siemens/Continental & Cummins ECUs.
  * Port of Swift `DTCEngine.swift`:
+ * 0. Self-verifying Cummins table pair (see `scanCumminsDtcs`), returned as read-only entries
  * 1. P0607-anchored fast-path (`0607 0607 0607 0607` BE / `0706 0706 0706 0706` LE)
  * 2. Multi-stride (2B / 4B) BCD P-code (`P0xxx`–`P3xxx`, `U0xxx`) table scan
  * 3. Parallel 8-bit Error-Class / Switch Table correlation within ±128 KB
@@ -96,6 +214,9 @@ export function scanDtcs(bytes: Uint8Array): DtcScanResult {
       p0607Anchored: false,
     };
   }
+
+  const cummins = scanCumminsDtcs(bytes);
+  if (cummins) return cummins;
 
   const { lsb, familyHint } = detectEndianness(bytes);
   const endianness: 'LE' | 'BE' = lsb ? 'LE' : 'BE';
@@ -315,7 +436,7 @@ export function toggleDtc(
 } {
   const out = new Uint8Array(bytes);
   const addr = entry.switchAddress;
-  if (addr < 0 || addr >= out.length) {
+  if (entry.readOnly || addr < 0 || addr >= out.length) {
     return {
       bytes: out,
       entry: { ...entry },
@@ -366,9 +487,31 @@ export function toggleDtc(
 }
 
 /**
- * Builds a named XDF flag/constant item at `entry.switchAddress` for exporting DTC switches to an XDF definition.
+ * Builds a named XDF item for an XDF definition: a flag at `entry.switchAddress`, or for read-only
+ * entries a hex constant showing the code itself.
  */
 export function createDtcXdfFlag(entry: DtcEntry, id = 0): XDFItem {
+  if (entry.readOnly) {
+    const fault = entry.faultNumber !== undefined ? ` (Fault ${entry.faultNumber})` : '';
+    return {
+      id,
+      title: `DTC ${entry.pCode}${fault}`,
+      description: `Reported DTC code for ECU fault slot ${entry.tableIndex} (${entry.familyHint}). This is the code number, not an enable switch.`,
+      categories: [],
+      itemKind: { kind: 'constant' },
+      data: {
+        address: entry.codeAddress,
+        bits: 16,
+        signed: false,
+        lsbFirst: false,
+        columnMajor: false,
+        isFloat: false,
+        rows: 1,
+        cols: 1,
+      },
+      scaling: createScaling('X', '', 0, 3),
+    };
+  }
   const bits = entry.switchBytes === 2 ? 16 : 8;
   const mask = bits === 16 ? 0xffff : 0xff;
   const codeHex = `0x${entry.codeAddress.toString(16).toUpperCase().padStart(5, '0')}`;

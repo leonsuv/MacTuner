@@ -457,6 +457,58 @@ describe('@mactuner/core — Swift Parity Engines', () => {
     expect(Array.from(mergeHiLo(hi, lo))).toEqual(Array.from(raw));
   });
 
+  describe('Cummins DTC tables', () => {
+    const LIST = 0x3000;
+    const SLOTS = 0x1000;
+    const FAULTS = 0x2000;
+    const FAULT_LIST = 0x0800;
+    // 80 ascending codes, including hex digits (P06A4) and network codes (U042B).
+    const codes = [...Array.from({ length: 78 }, (_, i) => 0x0660 + i), 0x20ee, 0xc42b];
+    // Slots repeat codes and leave gaps, like the real table.
+    const slots = [0x06a4, 0, 0, ...codes.slice().reverse(), 0x20ee];
+
+    const build = () => {
+      const bin = new Uint8Array(0x8000).fill(0xff);
+      const put = (at: number, header: number, words: number[]) =>
+        [header, ...words].forEach((w, i) => bin.set([w >>> 8, w & 0xff], at + i * 2));
+      put(LIST, codes.length, codes);
+      put(SLOTS, slots.length * 2, slots);
+      const faults = slots.map((c, i) => (i === 1 ? 9999 : c ? 100 + i : 50));
+      put(FAULTS, slots.length * 2, faults);
+      // Fault numbers come with their own sorted list, which must not be mistaken for DTCs.
+      const sortedFaults = [...new Set(faults)].sort((a, b) => a - b);
+      put(FAULT_LIST, sortedFaults.length, sortedFaults);
+      return bin;
+    };
+
+    it('maps every slot to its code and fault number, read-only', () => {
+      const bin = build();
+      const res = scanDtcs(bin);
+      expect(res).toMatchObject({
+        codeTableAddress: SLOTS + 2,
+        switchTableAddress: -1,
+        endianness: 'BE',
+        familyHint: 'Cummins',
+      });
+      expect(res.entries).toHaveLength(slots.filter(Boolean).length);
+      expect(res.entries[0]).toMatchObject({ pCode: 'P06A4', tableIndex: 0, faultNumber: 100, readOnly: true });
+      expect(res.entries.filter((e) => e.pCode === 'P20EE')).toHaveLength(2);
+      expect(res.entries.some((e) => e.pCode === 'U042B')).toBe(true);
+
+      expect(toggleDtc(bin, res.entries[0]).bytes).toEqual(bin);
+      const item = createDtcXdfFlag(res.entries[0]);
+      expect(item.itemKind.kind).toBe('constant');
+      expect(item.data).toMatchObject({ address: SLOTS + 2, bits: 16, lsbFirst: false });
+    });
+
+    it('rejects a slot table that does not match the sorted list', () => {
+      const bin = build();
+      bin.set([0x01, 0x23], SLOTS + 2);
+      expect(scanDtcs(bin).familyHint).not.toBe('Cummins');
+      expect(scanDtcs(bin).entries.some((e) => e.readOnly)).toBe(false);
+    });
+  });
+
   it('scanDtcs handles MED17 demo binaries and empty/tiny buffers cleanly without throwing', () => {
     const demo = createMed17DemoBundle();
     expect(() => scanDtcs(new Uint8Array(0))).not.toThrow();

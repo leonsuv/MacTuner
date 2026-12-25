@@ -510,7 +510,9 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       if (e.isDisabled) disabled++;
       else active++;
     }
-    return { total: entries.length, active, disabled };
+    // Read-only scans found codes but no enable switches, so there is no on/off state to count.
+    const readOnly = entries.length > 0 && entries.every((e) => e.readOnly);
+    return { total: entries.length, active, disabled, readOnly };
   }, [dtcScan]);
 
   const filteredDtcs = useMemo(() => {
@@ -525,7 +527,8 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
         e.pCode.toLowerCase().includes(q) ||
         desc.includes(q) ||
         formatHex(e.codeAddress).toLowerCase().includes(q) ||
-        formatHex(e.switchAddress).toLowerCase().includes(q)
+        (!e.readOnly && formatHex(e.switchAddress).toLowerCase().includes(q)) ||
+        (e.faultNumber !== undefined && String(e.faultNumber).includes(q))
       );
     });
   }, [dtcScan, dtcFilter, dtcQuery]);
@@ -550,6 +553,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   const handleScanDtcs = () => {
     const res = scanDtcs(bytes);
     setDtcScanned(true);
+    setDtcFilter('all');
     setDtcScan(res);
     setDtcNotice(
       res.entries.length > 0
@@ -610,6 +614,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   };
 
   const handleToggleDtc = (entry: DtcEntry) => {
+    if (entry.readOnly) return;
     const res = toggleDtc(bytes, entry);
     const label = `DTC ${entry.pCode} ${res.entry.isDisabled ? 'OFF (0x00)' : `ON (0x${res.entry.currentValue.toString(16).toUpperCase()})`} @ ${formatHex(entry.switchAddress)}`;
 
@@ -1320,7 +1325,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                   {t('Active')}
                 </div>
                 <div className="mt-1 text-xl font-mono tabular-nums font-bold text-emerald-400">
-                  {dtcStats.active}
+                  {dtcStats.readOnly ? '—' : dtcStats.active}
                 </div>
                 <div className="text-[10.5px] text-zinc-500">{t('Error-class enabled')}</div>
               </div>
@@ -1330,7 +1335,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                   {t('Disabled (DTC-Off)')}
                 </div>
                 <div className="mt-1 text-xl font-mono tabular-nums font-bold text-amber-400">
-                  {dtcStats.disabled}
+                  {dtcStats.readOnly ? '—' : dtcStats.disabled}
                 </div>
                 <div className="text-[10.5px] text-zinc-500">{t('Switch byte = 0x00')}</div>
               </div>
@@ -1364,7 +1369,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                     { id: 'active', label: `${t('Active')} (${dtcStats.active})` },
                     { id: 'disabled', label: `${t('Disabled')} (${dtcStats.disabled})` },
                   ] as const
-                ).map((f) => (
+                ).filter((f) => f.id === 'all' || !dtcStats.readOnly).map((f) => (
                   <button
                     key={f.id}
                     type="button"
@@ -1454,13 +1459,13 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                       <th className="py-2.5 px-4 font-semibold">{t('DTC Code')}</th>
                       <th className="py-2.5 px-4 font-semibold">{t('Code Addr')}</th>
                       <th className="py-2.5 px-4 font-semibold">{t('Switch Addr')}</th>
-                      <th className="py-2.5 px-4 font-semibold">{t('Class')}</th>
+                      <th className="py-2.5 px-4 font-semibold">{dtcStats.readOnly ? t('Fault No.') : t('Class')}</th>
                       <th className="py-2.5 px-4 font-semibold">{t('Status (Live Toggle)')}</th>
                       <th className="py-2.5 px-4 font-semibold text-right">{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.05] text-xs">
-                    {filteredDtcs.slice(0, 300).map((dtc) => (
+                    {filteredDtcs.slice(0, 1500).map((dtc) => (
                       <tr key={`${dtc.pCode}-${dtc.codeAddress}`} className="hover:bg-white/[0.025] transition-colors">
                         <td className="py-2.5 px-4">
                           <div className="flex items-center gap-2">
@@ -1478,28 +1483,34 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                           {formatHex(dtc.codeAddress)}
                         </td>
                         <td className="py-2.5 px-4 font-mono tabular-nums text-[#5ac8fa]">
-                          {formatHex(dtc.switchAddress)}
+                          {dtc.readOnly ? '—' : formatHex(dtc.switchAddress)}
                         </td>
                         <td className="py-2.5 px-4 font-mono tabular-nums text-zinc-300">
-                          0x{dtc.currentValue.toString(16).toUpperCase().padStart(2, '0')}
+                          {dtc.readOnly
+                            ? (dtc.faultNumber ?? '—')
+                            : `0x${dtc.currentValue.toString(16).toUpperCase().padStart(2, '0')}`}
                         </td>
                         <td className="py-2.5 px-4">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleDtc(dtc)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-all cursor-pointer ${
-                              dtc.isDisabled
-                                ? 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25'
-                                : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25'
-                            }`}
-                          >
-                            <span
-                              className={`w-2 h-2 rounded-full ${
-                                dtc.isDisabled ? 'bg-rose-400' : 'bg-emerald-400'
+                          {dtc.readOnly ? (
+                            <span className="text-[11px] text-zinc-500">{t('Read-only')}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleDtc(dtc)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-all cursor-pointer ${
+                                dtc.isDisabled
+                                  ? 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25'
+                                  : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25'
                               }`}
-                            />
-                            <span>{dtc.isDisabled ? t('DTC-Off') : t('Active')}</span>
-                          </button>
+                            >
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  dtc.isDisabled ? 'bg-rose-400' : 'bg-emerald-400'
+                                }`}
+                              />
+                              <span>{dtc.isDisabled ? t('DTC-Off') : t('Active')}</span>
+                            </button>
+                          )}
                         </td>
                         <td className="py-2.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
@@ -1513,7 +1524,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                             </button>
                             <button
                               type="button"
-                              onClick={() => onShowInHex(dtc.switchAddress)}
+                              onClick={() => onShowInHex(dtc.readOnly ? dtc.codeAddress : dtc.switchAddress)}
                               className="px-2 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-medium text-zinc-300 border border-white/[0.08] transition-colors cursor-pointer"
                             >
                               {t('Hex')}
