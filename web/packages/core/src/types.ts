@@ -213,6 +213,10 @@ export interface DtcEntry {
   isDisabled: boolean;
   tableIndex: number;
   familyHint: string;
+  /** Manufacturer fault number reported alongside the SAE code (Cummins). */
+  faultNumber?: number;
+  /** No enable switch is known for this entry: `switchAddress` is -1 and it cannot be toggled. */
+  readOnly?: boolean;
 }
 
 export interface DtcScanResult {
