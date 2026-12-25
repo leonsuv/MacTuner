@@ -108,6 +108,7 @@ import { WebMenuBar } from './components/WebMenuBar';
 import type { DatalogPoint3D } from './components/Surface3DCanvas';
 import type { HexWordFormat } from './components/Waveform2D';
 import { APP_VERSION, checkForUpdates, type UpdateInfo } from './lib/updater';
+import { saveFile, saveFilesToFolder } from './lib/saveFile';
 import {
   AVAILABLE_LOCALES,
   I18nProvider,
@@ -1373,14 +1374,13 @@ export default function App() {
   }, [showToast, t]);
 
   const handleExportDefinition = useCallback(
-    (format: DefinitionExportFormat, ext: string) => {
+    async (format: DefinitionExportFormat, ext: string) => {
       setExportDefMenuOpen(false);
       if (!xdf) {
         showToast(t('No XDF definition loaded to export'));
         return;
       }
       const data = exportDefinition(xdf, format);
-      const part: BlobPart = typeof data === 'string' ? data : data.slice().buffer;
       const mime =
         format === 'kp'
           ? 'application/octet-stream'
@@ -1389,20 +1389,13 @@ export default function App() {
             : format === 'a2l'
               ? 'text/plain;charset=utf-8'
               : 'application/xml;charset=utf-8';
-      const blob = new Blob([part], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const base = stripExt(xdfName || 'MacTuner');
-      a.href = url;
-      a.download = `${base}.${ext}`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(t('Exported %@', a.download));
+      const saved = await saveFile(data, `${stripExt(xdfName || 'MacTuner')}.${ext}`, mime);
+      if (saved) showToast(t('Exported %@', saved));
     },
     [xdf, xdfName, showToast, t],
   );
 
-  const handleSaveProject = useCallback(() => {
+  const handleSaveProject = useCallback(async () => {
     const safeRangesNum: Record<number, { min?: number; max?: number }> = {};
     for (const [k, v] of Object.entries(safeRanges)) {
       const n = Number(k);
@@ -1439,14 +1432,12 @@ export default function App() {
       })),
       dismissedCandidateKeys: Array.from(dismissedCandidateKeys),
     });
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${stripExt(binName || 'MacTuner')}.mtproj`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(t('Saved %@', a.download));
+    const saved = await saveFile(
+      json,
+      `${stripExt(binName || 'MacTuner')}.mtproj`,
+      'application/json;charset=utf-8',
+    );
+    if (saved) showToast(t('Saved %@', saved));
   }, [
     binName,
     bin,
@@ -1481,57 +1472,42 @@ export default function App() {
     }
   }, [binName, compareBin, compareName, bin, xdf, showToast, t]);
 
-  const handleDownloadBin = useCallback(() => {
+  const handleDownloadBin = useCallback(async () => {
     const outName = binName.toLowerCase().endsWith('.bin') ? binName : `${stripExt(binName)}_tuned.bin`;
-    const blob = new Blob([bin.slice().buffer], { type: 'application/octet-stream' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = outName;
-    a.click();
-    URL.revokeObjectURL(url);
+    const saved = await saveFile(bin, outName);
+    if (!saved) return;
     setExportReviewOpen(false);
-    showToast(t('Exported %@ (%lld KB)', outName, Math.round(bin.length / 1024)));
+    showToast(t('Exported %@ (%lld KB)', saved, Math.round(bin.length / 1024)));
   }, [bin, binName, showToast, t]);
 
-  const handleExportIntelHex = useCallback(() => {
+  const handleExportIntelHex = useCallback(async () => {
     const hexText = exportIntelHex(bin);
-    const blob = new Blob([hexText], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${stripExt(binName || 'MacTuner')}.hex`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(t('Exported Intel HEX: %@', a.download));
+    const saved = await saveFile(
+      hexText,
+      `${stripExt(binName || 'MacTuner')}.hex`,
+      'text/plain;charset=utf-8',
+    );
+    if (saved) showToast(t('Exported Intel HEX: %@', saved));
   }, [bin, binName, showToast, t]);
 
-  const handleExportSRecord = useCallback(() => {
+  const handleExportSRecord = useCallback(async () => {
     const srecText = exportSRecord(bin);
-    const blob = new Blob([srecText], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${stripExt(binName || 'MacTuner')}.s19`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(t('Exported Motorola S-Record: %@', a.download));
+    const saved = await saveFile(
+      srecText,
+      `${stripExt(binName || 'MacTuner')}.s19`,
+      'text/plain;charset=utf-8',
+    );
+    if (saved) showToast(t('Exported Motorola S-Record: %@', saved));
   }, [bin, binName, showToast, t]);
 
-  const handleSplitHiLo = useCallback(() => {
+  const handleSplitHiLo = useCallback(async () => {
     const { hi, lo } = splitHiLo(bin);
     const base = stripExt(binName || 'MacTuner');
-    const triggerDownload = (bytes: Uint8Array, name: string) => {
-      const blob = new Blob([bytes.slice().buffer], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-    triggerDownload(hi, `${base}_HI.bin`);
-    window.setTimeout(() => triggerDownload(lo, `${base}_LO.bin`), 150);
+    const saved = await saveFilesToFolder([
+      { name: `${base}_HI.bin`, data: hi },
+      { name: `${base}_LO.bin`, data: lo },
+    ]);
+    if (!saved) return;
     showToast(
       t('Exported HI (%lld KB) & LO (%lld KB) EPROM halves', Math.round(hi.length / 1024), Math.round(lo.length / 1024)),
     );

@@ -33,6 +33,7 @@ import {
   type XDFDefinition,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
+import { saveFile } from '../lib/saveFile';
 
 export interface RecipesPluginsViewProps {
   bin: Uint8Array;
@@ -787,13 +788,7 @@ export const RecipesPluginsView: React.FC<RecipesPluginsViewProps> = ({
 
   const handleExportRecipe = useCallback((recipe: TuneRecipe) => {
     const json = JSON.stringify(recipe, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${recipe.id}.mtrecipe`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(json, `${recipe.id}.mtrecipe`, 'application/json');
   }, []);
 
   const handleApplyRecipe = useCallback(() => {

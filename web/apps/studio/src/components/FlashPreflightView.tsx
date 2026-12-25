@@ -62,6 +62,7 @@ import {
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
 import { printHtmlReport } from '../lib/printReport';
+import { saveFile } from '../lib/saveFile';
 
 export interface ChecksumBlock {
   id: string;
@@ -247,23 +248,6 @@ export interface FlashPreflightViewProps {
 
 function formatHex(addr: number): string {
   return `0x${Math.max(0, addr).toString(16).toUpperCase().padStart(5, '0')}`;
-}
-
-function triggerDownload(
-  data: Uint8Array | string,
-  filename: string,
-  mime = 'application/octet-stream',
-) {
-  const part: BlobPart = typeof data === 'string' ? data : data.slice().buffer;
-  const blob = new Blob([part], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }
 
 function swapBytes(src: Uint8Array, groupSize: 2 | 4): Uint8Array {
@@ -619,7 +603,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   }, [bytes, baselineBytes, xdf]);
 
   // FIX STALE-BYTES EXPORT BUG: compute fixed bytes synchronously before downloading!
-  const handleExportBin = () => {
+  const handleExportBin = async () => {
     let exportBytes: Uint8Array = new Uint8Array(bytes);
     let fixedNotice = '';
 
@@ -648,13 +632,16 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const baseName = fileName.replace(/\.bin$/i, '');
     const presetSlug = preset.toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const outBinName = `${baseName}_${presetSlug}.bin`;
-    triggerDownload(exportBytes, outBinName, 'application/octet-stream');
+    const savedBin = await saveFile(exportBytes, outBinName);
+    if (!savedBin) return;
+
+    let savedChangeList = false;
 
     if (attachChangeList) {
       const lines = [
         `MacTuner Flash Preflight Change List`,
         `Export Preset: ${preset}`,
-        `File: ${outBinName}`,
+        `File: ${savedBin}`,
         `Size: ${exportBytes.length} bytes`,
         `Modified Bytes: ${modifiedBytes}`,
         `CVN: ${cvnHex}`,
@@ -666,9 +653,15 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
             `  - ${b.name} (${b.algorithm}) ${formatHex(b.start)}-${formatHex(b.end)} | Stored: ${b.actualHex} | Expected: ${b.expectedHex} | ${b.valid ? 'OK' : 'FIXED'}`,
         ),
       ];
-      triggerDownload(lines.join('\n'), `${baseName}_changes.txt`, 'text/plain;charset=utf-8');
+      savedChangeList = Boolean(
+        await saveFile(
+          lines.join('\n'),
+          `${savedBin.replace(/\.bin$/i, '')}_changes.txt`,
+          'text/plain;charset=utf-8',
+        ),
+      );
     }
-    setUtilityNotice(t('Exported %@%@%@.', outBinName, fixedNotice, attachChangeList ? t(' + change list (.txt)') : ''));
+    setUtilityNotice(t('Exported %@%@%@.', savedBin, fixedNotice, savedChangeList ? t(' + change list (.txt)') : ''));
   };
 
   const handleAutoDetectProfile = () => {
@@ -679,7 +672,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     setUtilityNotice(t('Auto-detected ECU profile: %@.', detected.name));
   };
 
-  const handleFixCvnInPlace = () => {
+  const handleFixCvnInPlace = async () => {
     const res = correctCvnInPlace(bytes, targetCvnInput, activeProfileId);
     if (!res.ok) {
       setUtilityNotice(t('CVN recovery failed for target 0x%@. Check 8-digit hex input.', targetCvnInput.replace(/^0x/i, '')));
@@ -692,7 +685,11 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       );
       setUtilityNotice(t('CVN restored to 0x%@ (patched 4B @ %@).', res.achievedCvn, formatHex(res.patchedAddress)));
     } else {
-      triggerDownload(res.bytes, `${fileName.replace(/\.bin$/i, '')}_cvn_${res.achievedCvn}.bin`);
+      const saved = await saveFile(
+        res.bytes,
+        `${fileName.replace(/\.bin$/i, '')}_cvn_${res.achievedCvn}.bin`,
+      );
+      if (!saved) return;
       setUtilityNotice(t('Downloaded CVN-matched binary (0x%@).', res.achievedCvn));
     }
   };
@@ -726,7 +723,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       onReplaceBytes(padded, label);
       setUtilityNotice(t('Padded active BIN to %@ KB with 0x%@.', (padTargetSize / 1024).toFixed(0), padFillByte.toString(16).toUpperCase().padStart(2, '0')));
     } else {
-      triggerDownload(padded, `${fileName.replace(/\.bin$/i, '')}_${Math.round(padTargetSize / 1024)}KB.bin`);
+      void saveFile(padded, `${fileName.replace(/\.bin$/i, '')}_${Math.round(padTargetSize / 1024)}KB.bin`);
     }
   };
 
@@ -751,7 +748,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       onReplaceBytes(next, `Inject ${file.name} (${seg.length} B) @ ${formatHex(off)}`);
       setUtilityNotice(t('Injected %@ B from %@ at %@.', seg.length.toLocaleString(), file.name, formatHex(off)));
     } else {
-      triggerDownload(next, `${fileName.replace(/\.bin$/i, '')}_injected.bin`);
+      void saveFile(next, `${fileName.replace(/\.bin$/i, '')}_injected.bin`);
     }
   };
 
@@ -817,19 +814,20 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     }
   };
 
-  const handleSwap = (size: 2 | 4) => {
+  const handleSwap = async (size: 2 | 4) => {
     const swapped = swapBytes(bytes, size);
     if (onReplaceBytes) {
       onReplaceBytes(swapped, `${size * 8}-Bit Byte Swap`);
       setUtilityNotice(t('Applied %lld-bit byte swap to active buffer.', size * 8));
     } else {
       const outName = fileName.replace(/\.bin$/i, '') + `_swap${size * 8}.bin`;
-      triggerDownload(swapped, outName);
-      setUtilityNotice(t('Downloaded %@.', outName));
+      const saved = await saveFile(swapped, outName);
+      if (!saved) return;
+      setUtilityNotice(t('Exported %@.', saved));
     }
   };
 
-  const handleExtractSlice = () => {
+  const handleExtractSlice = async () => {
     const start = parseInt(sliceStartHex.trim(), 16);
     const end = parseInt(sliceEndHex.trim(), 16);
     if (
@@ -844,8 +842,9 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     }
     const slice = bytes.slice(start, end);
     const outName = `${fileName.replace(/\.bin$/i, '')}_${formatHex(start)}_${formatHex(end)}.bin`;
-    triggerDownload(slice, outName);
-    setUtilityNotice(t('Extracted %@ bytes to %@.', slice.length.toLocaleString(), outName));
+    const saved = await saveFile(slice, outName);
+    if (!saved) return;
+    setUtilityNotice(t('Extracted %@ bytes to %@.', slice.length.toLocaleString(), saved));
   };
 
   const handleSaveSnapshot = (overrideName?: string, overrideNote?: string) => {
@@ -878,7 +877,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       onReplaceBytes(snap.bytes.slice(), `Restored snapshot: ${snap.name}`);
       setUtilityNotice(t('Restored "%@" into active BIN buffer.', snap.name));
     } else {
-      triggerDownload(
+      void saveFile(
         snap.bytes,
         `${snap.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.bin`,
       );
@@ -949,7 +948,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     };
   }, [bytes, patchAlgo, patchStartHex, patchEndHex, patchStoreHex, patchLittleEndian]);
 
-  const handleApplyManualPatch = () => {
+  const handleApplyManualPatch = async () => {
     if (!manualPatchPreview) {
       setUtilityNotice(t('Invalid manual range or store address. Check hex bounds.'));
       return;
@@ -987,8 +986,9 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       setUtilityNotice(t('Patched %@ with 0x%@ (%@).', formatHex(store), computedHex, algoName));
     } else {
       const outName = `${fileName.replace(/\.bin$/i, '')}_patched.bin`;
-      triggerDownload(next, outName);
-      setUtilityNotice(t('Downloaded %@ with %@ 0x%@ @ %@.', outName, algoName, computedHex, formatHex(store)));
+      const saved = await saveFile(next, outName);
+      if (!saved) return;
+      setUtilityNotice(t('Downloaded %@ with %@ 0x%@ @ %@.', saved, algoName, computedHex, formatHex(store)));
     }
   };
 
@@ -1005,7 +1005,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     [historyEntries],
   );
 
-  const handleExportHistoryCsv = () => {
+  const handleExportHistoryCsv = async () => {
     const neutralizeFormula = (s: string): string => {
       if (!s) return s;
       const lead = s[0];
@@ -1028,11 +1028,12 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       return `${i + 1},${escaped},${e.bytes},${ts}`;
     });
     const outName = `${fileName.replace(/\.bin$/i, '')}_edit_history.csv`;
-    triggerDownload([header, ...rows].join('\n'), outName, 'text/csv;charset=utf-8');
-    setUtilityNotice(t('Exported %@.', outName));
+    const saved = await saveFile([header, ...rows].join('\n'), outName, 'text/csv;charset=utf-8');
+    if (!saved) return;
+    setUtilityNotice(t('Exported %@.', saved));
   };
 
-  const handleDownloadHtmlReport = () => {
+  const handleDownloadHtmlReport = async () => {
     const html = generateHtmlReport(
       fileName,
       compareName,
@@ -1041,8 +1042,9 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
       xdf ?? null,
     );
     const outName = `${fileName.replace(/\.bin$/i, '')}_tune_report.html`;
-    triggerDownload(html, outName, 'text/html;charset=utf-8');
-    setUtilityNotice(t('Downloaded %@.', outName));
+    const saved = await saveFile(html, outName, 'text/html;charset=utf-8');
+    if (!saved) return;
+    setUtilityNotice(t('Exported %@.', saved));
   };
 
   const handlePreviewHtmlReport = () => {
@@ -1061,7 +1063,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     printHtmlReport(html);
   };
 
-  const handleDownloadTxtChangelog = () => {
+  const handleDownloadTxtChangelog = async () => {
     const lines = [
       `MacTuner Calibration Changelog`,
       `File: ${fileName} (${Math.round(bytes.length / 1024)} KB) vs ${compareName}`,
@@ -1078,11 +1080,12 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
             )
         : []),
     ];
-    triggerDownload(
+    const saved = await saveFile(
       lines.join('\n'),
       `${fileName.replace(/\.bin$/i, '')}_changelog.txt`,
       'text/plain;charset=utf-8',
     );
+    if (!saved) return;
     setUtilityNotice(t('Downloaded TXT changelog.'));
   };
 
@@ -2222,7 +2225,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          triggerDownload(
+                          void saveFile(
                             snap.bytes,
                             `${snap.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.bin`,
                           )
