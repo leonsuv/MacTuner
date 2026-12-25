@@ -4,6 +4,8 @@
  * - Chromium browsers: File System Access API pickers.
  * - Other browsers: regular download.
  */
+import { getInitialLocale, translate } from './i18n';
+
 export interface OutputFile {
   name: string;
   data: Uint8Array | string;
@@ -68,7 +70,8 @@ async function writeHandle(handle: WritableHandle, file: OutputFile): Promise<vo
 const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
 
 function reportFailure(name: string, err: unknown): null {
-  window.alert(`Could not save "${name}": ${err instanceof Error ? err.message : String(err)}`);
+  const detail = err instanceof Error ? err.message : String(err);
+  window.alert(translate(getInitialLocale(), 'Could not save "%@": %@', name, detail));
   return null;
 }
 

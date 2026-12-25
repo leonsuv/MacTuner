@@ -143,9 +143,13 @@ function scanCumminsDtcs(bytes: Uint8Array): DtcScanResult | null {
     return unused > 0 && new Set(out).size > slotCodes.length / 4 ? out : null;
   };
 
+  const MAX_LIST_CANDIDATES = 16;
+  let candidatesChecked = 0;
+
   for (let listAt = 0; listAt + 2 <= bytes.length; listAt += 2) {
     const codes = readSortedList(listAt);
     if (!codes) continue;
+    if (++candidatesChecked > MAX_LIST_CANDIDATES) break;
 
     for (let slotAt = 0; slotAt + 2 <= bytes.length; slotAt += 2) {
       // The sorted list is not a slot table, even if its count happens to look like a length.
