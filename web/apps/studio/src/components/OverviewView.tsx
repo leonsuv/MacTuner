@@ -37,6 +37,7 @@ import {
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
 import { printHtmlReport } from '../lib/printReport';
+import { saveFile } from '../lib/saveFile';
 
 export interface OverviewViewProps {
   bytes: Uint8Array;
@@ -134,18 +135,6 @@ function inferManufacturer(ecuFamily: string): string {
   if (up.includes('DENSO')) return 'Denso';
   if (up.includes('DELPHI')) return 'Delphi';
   return 'OEM ECU';
-}
-
-function triggerDownload(data: string, filename: string, mime: string) {
-  const blob = new Blob([data], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -337,13 +326,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const handleDownloadTxt = () => {
     const base = fileName.replace(/\.bin$/i, '');
-    triggerDownload(buildTxtChangelog(), `${base}_changelog.txt`, 'text/plain;charset=utf-8');
+    void saveFile(buildTxtChangelog(), `${base}_changelog.txt`, 'text/plain;charset=utf-8');
   };
 
   const handleDownloadHtml = () => {
     const base = fileName.replace(/\.bin$/i, '');
     const html = generateHtmlReport(fileName, compareName, bytes, baselineBytes, xdf);
-    triggerDownload(html, `${base}_report.html`, 'text/html;charset=utf-8');
+    void saveFile(html, `${base}_report.html`, 'text/html;charset=utf-8');
   };
 
   const handlePrintPdf = () => {

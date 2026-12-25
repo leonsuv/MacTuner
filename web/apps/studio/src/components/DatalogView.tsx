@@ -31,6 +31,7 @@ import {
   type XDFItem,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
+import { saveFile } from '../lib/saveFile';
 
 export interface DatalogOverlayState {
   enabled: boolean;
@@ -1230,13 +1231,11 @@ export const DatalogView: React.FC<DatalogViewProps> = ({
     const rows = obdRecorded.map(
       (r) => `${r.t},${r.rpm},${r.boost},${r.load},${r.lambda},${r.timing},${r.speed}`,
     );
-    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mactuner_obd_log_${Date.now()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(
+      [header, ...rows].join('\n'),
+      `mactuner_obd_log_${Date.now()}.csv`,
+      'text/csv;charset=utf-8',
+    );
   };
 
   const handleLoadSample = () => {

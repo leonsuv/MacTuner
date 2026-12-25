@@ -45,6 +45,7 @@ import {
 } from '@mactuner/core';
 import type { MapCandidate } from './Sidebar';
 import { useI18n } from '../lib/i18n';
+import { saveFile, saveFilesToFolder, type OutputFile } from '../lib/saveFile';
 
 export type DiscoverySubTab = 'finder' | 'dtc' | 'porting' | 'batch';
 type ScanWidth = '8' | '16' | 'f32';
@@ -104,23 +105,6 @@ const KNOWN_DTC_DESCRIPTIONS: Record<string, string> = {
 
 function formatHex(addr: number): string {
   return `0x${Math.max(0, addr).toString(16).toUpperCase().padStart(5, '0')}`;
-}
-
-function triggerDownload(
-  data: Uint8Array | string,
-  filename: string,
-  mime = 'application/octet-stream',
-) {
-  const part: BlobPart = typeof data === 'string' ? data : data.slice().buffer;
-  const blob = new Blob([part], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }
 
 /** Luxury jewel-tile thermal palette: sapphire -> cyan -> emerald -> amber -> ruby */
@@ -649,7 +633,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     setDtcNotice(label);
   };
 
-  const handleAddDtcToXdf = (entry: DtcEntry) => {
+  const handleAddDtcToXdf = async (entry: DtcEntry) => {
     const nextId =
       (xdf?.items.reduce((m, it) => Math.max(m, it.id), 0) ?? 1000) + 1;
     const item = createDtcXdfFlag(entry, nextId);
@@ -668,7 +652,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       };
       const xml = exportDefinition(miniDef, 'xdf');
       if (typeof xml === 'string') {
-        triggerDownload(xml, `dtc_${entry.pCode.toLowerCase()}.xdf`, 'application/xml');
+        if (!(await saveFile(xml, `dtc_${entry.pCode.toLowerCase()}.xdf`, 'application/xml'))) return;
         setDtcNotice(t('Exported "%@" as XDF flag.', item.title));
       }
     }
@@ -696,18 +680,18 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     }
   };
 
-  const handleExportPortedXdf = () => {
+  const handleExportPortedXdf = async () => {
     if (!xdf || xdfMatches.length === 0) return;
     const ported = buildPortedXdf(xdf, xdfMatches);
     const xml = exportDefinition(ported, 'xdf');
     if (typeof xml === 'string') {
       const base = (targetBinName || fileName).replace(/\.bin$/i, '');
-      triggerDownload(xml, `${base}-ported.xdf`, 'application/xml');
+      if (!(await saveFile(xml, `${base}-ported.xdf`, 'application/xml'))) return;
       setPortedMessage(t('Exported %@-ported.xdf (%lld items).', base, xdfMatches.filter((m) => m.selected !== false).length));
     }
   };
 
-  const handleExportPortedBin = () => {
+  const handleExportPortedBin = async () => {
     if (!xdf || !targetBin || xdfMatches.length === 0) return;
     const srcStock = baselineBytes ?? bytes;
     const { bytes: portedBytes, appliedCount } = applyPortedTune(
@@ -721,7 +705,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     const ids = xdfMatches.filter((m) => m.selected !== false).map((m) => m.itemId);
     onPortMaps?.(ids);
     const base = (targetBinName || 'target').replace(/\.bin$/i, '');
-    triggerDownload(portedBytes, `${base}-ported.bin`, 'application/octet-stream');
+    if (!(await saveFile(portedBytes, `${base}-ported.bin`))) return;
     setPortedMessage(t('Exported %@-ported.bin — applied %lld modified map(s) using %@ mode.', base, appliedCount, transferMode));
   };
 
@@ -742,7 +726,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     setPortedMessage(t('2-Anchor scan found %lld changed clusters (%lld matched in target).', found.length, matched));
   };
 
-  const handleApplyContentPort = () => {
+  const handleApplyContentPort = async () => {
     const srcStock = cpSrcStock ?? baselineBytes;
     const srcMod = cpSrcMod ?? bytes;
     const tgt = cpTargetStock;
@@ -776,12 +760,13 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
     const base = (cpTargetName || 'target').replace(/\.bin$/i, '');
     const filename = `${base}-content-ported.bin`;
-    triggerDownload(out, filename, 'application/octet-stream');
-    setPortedMessage(t('Downloaded %@ (%lld changed blocks ported)', filename, selected.length));
+    const saved = await saveFile(out, filename);
+    if (!saved) return;
+    setPortedMessage(t('Downloaded %@ (%lld changed blocks ported)', saved, selected.length));
   };
 
   // --- Batch Tuner (.mtpatch) handlers ---
-  const handleExtractMtPatch = () => {
+  const handleExtractMtPatch = async () => {
     if (!xdf || !baselineBytes) {
       setBatchNotice(t('Requires both an XDF definition and a Stock Baseline BIN to extract .mtpatch.'));
       return;
@@ -796,7 +781,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     });
     setLoadedPatch(pkg);
     const slug = pkg.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'tune';
-    triggerDownload(JSON.stringify(pkg, null, 2), `${slug}.mtpatch`, 'application/json');
+    if (!(await saveFile(JSON.stringify(pkg, null, 2), `${slug}.mtpatch`, 'application/json'))) return;
     setBatchNotice(t('Extracted & downloaded %@.mtpatch (%lld modified map(s)) and loaded into Batch Queue.', slug, pkg.items.length));
   };
 
@@ -973,17 +958,19 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     }
   };
 
-  const handleRunBatchApply = () => {
+  const handleRunBatchApply = async () => {
     if (!loadedPatch || batchQueue.length === 0) return;
     let totalApplied = 0;
+    const outputs: OutputFile[] = [];
     const nextQueue = batchQueue.map((item) => {
       const res = applyMtPatch(item.bytes, loadedPatch, batchApplyMode, xdf ?? undefined);
       totalApplied += res.appliedMaps;
       const outName = item.name.replace(/\.bin$/i, '') + `_tuned_${batchApplyMode}.bin`;
-      triggerDownload(res.bytes, outName, 'application/octet-stream');
+      outputs.push({ name: outName, data: res.bytes });
       return { ...item, result: res };
     });
     setBatchQueue(nextQueue);
+    if (!(await saveFilesToFolder(outputs))) return;
     setBatchNotice(
       t('Batch applied "%@" (%@) across %lld file(s) — %lld map application(s) downloaded.', loadedPatch.name, batchApplyMode, nextQueue.length, totalApplied),
     );
@@ -2099,7 +2086,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            triggerDownload(
+                            void saveFile(
                               item.result!.bytes,
                               item.name.replace(/\.bin$/i, '') + `_tuned_${batchApplyMode}.bin`,
                             )

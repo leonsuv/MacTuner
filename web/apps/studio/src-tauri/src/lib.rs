@@ -1,11 +1,20 @@
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::Emitter;
 
+mod save;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(save::OutputFolder::default())
+        .invoke_handler(tauri::generate_handler![
+            save::save_file,
+            save::pick_output_folder,
+            save::write_to_output_folder
+        ])
         .setup(|app| {
             let check_updates = MenuItemBuilder::with_id("check-updates", "Check for Updates…").build(app)?;
             let app_menu = SubmenuBuilder::new(app, "MacTuner")

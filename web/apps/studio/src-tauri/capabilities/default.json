@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "MacTuner default desktop capabilities (updater, process relaunch)",
+  "description": "MacTuner default desktop capabilities (updater, process relaunch, alerts)",
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "dialog:allow-message",
     "process:allow-restart",
     "updater:default"
   ]
