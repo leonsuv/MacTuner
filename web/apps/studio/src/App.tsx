@@ -103,12 +103,24 @@ import { PreSaveReviewModal } from './components/PreSaveReviewModal';
 import { printHtmlReport } from './lib/printReport';
 import { CommandPalette, type LayoutMode, type PaletteSection } from './components/CommandPalette';
 import { BottomDrawer } from './components/BottomDrawer';
+import { StartScreen } from './components/StartScreen';
 import { UpdateModal } from './components/UpdateModal';
 import { WebMenuBar } from './components/WebMenuBar';
 import type { DatalogPoint3D } from './components/Surface3DCanvas';
 import type { HexWordFormat } from './components/Waveform2D';
 import { APP_VERSION, checkForUpdates, type UpdateInfo } from './lib/updater';
 import { saveFile, saveFilesToFolder } from './lib/saveFile';
+import {
+  baseName,
+  getLoadDemoAtStartup,
+  hasNativeOpen,
+  pickFiles,
+  readFile,
+  saveLoadDemoAtStartup,
+  showDemoAtStartupInMenu,
+  watchRecentFiles,
+  type RecentFile,
+} from './lib/openFile';
 import {
   AVAILABLE_LOCALES,
   I18nProvider,
@@ -255,20 +267,32 @@ function wordFormatToLayout(fmt: HexWordFormat): { bits: number; lsbFirst: boole
   }
 }
 
+/** Stands in for the active BIN while none is open. */
+const NO_BIN: OpenBinDocument = { id: '', name: '', bytes: new Uint8Array(0) };
+
 export default function App() {
-  const initialDemo = useMemo(() => createMed17DemoBundle(), []);
+  const [loadDemoAtStartup, setLoadDemoAtStartup] = useState<boolean>(() => getLoadDemoAtStartup());
+  // null when the demo is switched off: the app then starts with nothing open.
+  const [initialDemo] = useState(() => (loadDemoAtStartup ? createMed17DemoBundle() : null));
 
   // Multi-BIN Document Bar state
-  const [openBins, setOpenBins] = useState<OpenBinDocument[]>(() => [
-    { id: 'bin-stage1', name: initialDemo.stage1Name, bytes: initialDemo.stage1Bin },
-    { id: 'bin-stock', name: initialDemo.stockName, bytes: initialDemo.stockBin },
-  ]);
-  const [activeBinId, setActiveBinId] = useState<string>('bin-stage1');
-  const [compareBinId, setCompareBinId] = useState<string | null>('bin-stock');
-  const [openedSnapshot, setOpenedSnapshot] = useState<Uint8Array>(() => initialDemo.stage1Bin.slice());
+  const [openBins, setOpenBins] = useState<OpenBinDocument[]>(() =>
+    initialDemo
+      ? [
+          { id: 'bin-stage1', name: initialDemo.stage1Name, bytes: initialDemo.stage1Bin },
+          { id: 'bin-stock', name: initialDemo.stockName, bytes: initialDemo.stockBin },
+        ]
+      : [],
+  );
+  const [activeBinId, setActiveBinId] = useState<string>(initialDemo ? 'bin-stage1' : NO_BIN.id);
+  const [compareBinId, setCompareBinId] = useState<string | null>(initialDemo ? 'bin-stock' : null);
+  const [openedSnapshot, setOpenedSnapshot] = useState<Uint8Array>(
+    () => initialDemo?.stage1Bin.slice() ?? NO_BIN.bytes,
+  );
+  const hasBin = openBins.length > 0;
 
   const activeBinDoc = useMemo(
-    () => openBins.find((b) => b.id === activeBinId) ?? openBins[0],
+    () => openBins.find((b) => b.id === activeBinId) ?? openBins[0] ?? NO_BIN,
     [openBins, activeBinId],
   );
   const compareBinDoc = useMemo(
@@ -290,8 +314,8 @@ export default function App() {
     [activeBinId],
   );
 
-  const [xdfName, setXdfName] = useState<string>(initialDemo.xdfName);
-  const [xdf, setXdf] = useState<XDFDefinition | null>(initialDemo.xdf);
+  const [xdfName, setXdfName] = useState<string>(initialDemo?.xdfName ?? '');
+  const [xdf, setXdf] = useState<XDFDefinition | null>(initialDemo?.xdf ?? null);
 
   // Navigation & Layout states
   const [section, setSection] = useState<TopSection>('workspace');
@@ -303,14 +327,14 @@ export default function App() {
   const [bottomDrawerOpen, setBottomDrawerOpen] = useState<boolean>(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState<boolean>(true);
 
-  const [selectedItemId, setSelectedItemId] = useState<number | null>(initialDemo.xdf.items[0]?.id ?? null);
+  const [selectedItemId, setSelectedItemId] = useState<number | null>(initialDemo?.xdf.items[0]?.id ?? null);
   const [pinnedItemId, setPinnedItemId] = useState<number | null>(null);
   const [mirrorPinnedEdits, setMirrorPinnedEdits] = useState<boolean>(false);
   const [ideTabs, setIdeTabs] = useState<number[]>(() =>
-    initialDemo.xdf.items.slice(0, 3).map((it) => it.id),
+    initialDemo ? initialDemo.xdf.items.slice(0, 3).map((it) => it.id) : [],
   );
 
-  const [jumpAddress, setJumpAddress] = useState<number | null>(0x24024);
+  const [jumpAddress, setJumpAddress] = useState<number | null>(initialDemo ? 0x24024 : null);
   const [hexCols, setHexCols] = useState<number>(8);
   const [hexJumpNonce, setHexJumpNonce] = useState<number>(0);
   const [selectedRange, setSelectedRange] = useState<[number, number] | null>(null);
@@ -326,24 +350,32 @@ export default function App() {
     dominantDelta: number;
   } | null>(null);
   const [autoAlignConfidenceByItemId, setAutoAlignConfidenceByItemId] = useState<Record<number, number>>({});
-  const [markers, setMarkers] = useState<HexMarker[]>([
-    { id: 'm1', address: 0x20044, label: 'Target Boost Pressure (LDRXN)', color: '#2589ff' },
-    { id: 'm2', address: 0x24024, label: 'Stage 1 Detected Diff Map', color: '#f59e0b' },
-  ]);
+  const [markers, setMarkers] = useState<HexMarker[]>(() =>
+    initialDemo
+      ? [
+          { id: 'm1', address: 0x20044, label: 'Target Boost Pressure (LDRXN)', color: '#2589ff' },
+          { id: 'm2', address: 0x24024, label: 'Stage 1 Detected Diff Map', color: '#f59e0b' },
+        ]
+      : [],
+  );
 
   // Shared lifted parity states
-  const [snapshots, setSnapshots] = useState<Snapshot[]>(() => [
-    {
-      id: 'snap-initial',
-      name: 'Initial Loaded State',
-      createdAt: Date.now() - 120_000,
-      changedBytes: 0,
-      bytes: initialDemo.stage1Bin.slice(),
-      note: 'Auto-captured when BIN was opened',
-    },
-  ]);
+  const [snapshots, setSnapshots] = useState<Snapshot[]>(() =>
+    initialDemo
+      ? [
+          {
+            id: 'snap-initial',
+            name: 'Initial Loaded State',
+            createdAt: Date.now() - 120_000,
+            changedBytes: 0,
+            bytes: initialDemo.stage1Bin.slice(),
+            note: 'Auto-captured when BIN was opened',
+          },
+        ]
+      : [],
+  );
   const [favorites, setFavorites] = useState<Set<string>>(() => {
-    const first = initialDemo.xdf.items[0]?.id;
+    const first = initialDemo?.xdf.items[0]?.id;
     return first !== undefined ? new Set([String(first)]) : new Set();
   });
   const [safeRanges, setSafeRanges] = useState<Record<string, { min?: number; max?: number }>>({});
@@ -376,7 +408,7 @@ export default function App() {
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [exportReviewOpen, setExportReviewOpen] = useState(false);
   const [checksumProfileId, setChecksumProfileId] = useState<string>(
-    () => detectChecksumPlugin(initialDemo.stage1Bin).id,
+    () => detectChecksumPlugin(initialDemo?.stage1Bin ?? NO_BIN.bytes).id,
   );
 
   const handleLocaleChange = useCallback((next: LocaleCode) => {
@@ -408,6 +440,26 @@ export default function App() {
     setToast(msg);
     window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2800);
   }, []);
+
+  /** True if a BIN is open; otherwise tells the user why nothing happens. */
+  const requireBin = useCallback(() => {
+    if (!hasBin) showToast(t('No BIN loaded'));
+    return hasBin;
+  }, [hasBin, showToast, t]);
+
+  const openExportReview = useCallback(() => {
+    if (requireBin()) setExportReviewOpen(true);
+  }, [requireBin]);
+
+  const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
+  useEffect(() => watchRecentFiles(setRecentFiles), []);
+
+  useEffect(() => showDemoAtStartupInMenu(loadDemoAtStartup), [loadDemoAtStartup]);
+  const handleToggleDemoAtStartup = useCallback(() => {
+    const next = !loadDemoAtStartup;
+    saveLoadDemoAtStartup(next);
+    setLoadDemoAtStartup(next);
+  }, [loadDemoAtStartup]);
 
   const runUpdateCheck = useCallback(async () => {
     setCheckingUpdate(true);
@@ -990,9 +1042,10 @@ export default function App() {
   );
 
   const handleQuickSnapshot = useCallback(() => {
+    if (!requireBin()) return;
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     handleSaveSnapshot(`Quick Snapshot ${time}`, `Captured from ${binName}`);
-  }, [handleSaveSnapshot, binName]);
+  }, [handleSaveSnapshot, binName, requireBin]);
 
   const handleAddBookmark = useCallback(
     (address: number, label?: string) => {
@@ -1038,13 +1091,14 @@ export default function App() {
   );
 
   const handleFixChecksums = useCallback(() => {
+    if (!requireBin()) return;
     const res = fixChecksums(bin, checksumProfileId);
     if (res.patches.length === 0) {
       showToast(t('All checksums are already valid'));
       return;
     }
     handleApplyPatches(res.patches, t('Fixed %lld checksum block(s)', res.fixedCount));
-  }, [bin, checksumProfileId, handleApplyPatches, showToast, t]);
+  }, [bin, checksumProfileId, handleApplyPatches, requireBin, showToast, t]);
 
   const handleResetMap = useCallback(
     (item: XDFItem) => {
@@ -1104,6 +1158,7 @@ export default function App() {
       const MAX_PROJECT_FILE_BYTES = 128 * 1024 * 1024;
       const MAX_BIN_FILE_BYTES = 64 * 1024 * 1024;
       const MAX_DEF_TEXT_BYTES = 32 * 1024 * 1024;
+      let hasActiveBin = hasBin;
       for (const file of Array.from(files)) {
         const lower = file.name.toLowerCase();
         try {
@@ -1239,10 +1294,11 @@ export default function App() {
             const buf = parseBinaryFile(file.name, rawBuf);
             const newId = `bin-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
             setOpenBins((prev) => [...prev, { id: newId, name: file.name, bytes: buf }]);
-            if (asCompare) {
+            if (asCompare && hasActiveBin) {
               setCompareBinId(newId);
               showToast(t('Added comparison BIN: %@', file.name));
             } else {
+              hasActiveBin = true;
               setActiveBinId(newId);
               setOpenedSnapshot(buf.slice());
               setUndoStack([]);
@@ -1262,7 +1318,43 @@ export default function App() {
         }
       }
     },
-    [bin.length, showToast, t],
+    [bin.length, hasBin, showToast, t],
+  );
+
+  const openPaths = useCallback(
+    async (paths: string[], asCompare = false) => {
+      const files: File[] = [];
+      for (const path of paths) {
+        try {
+          files.push(await readFile(path));
+        } catch (err) {
+          showToast(t('Failed to load %@: %@', baseName(path), err instanceof Error ? err.message : String(err)));
+        }
+      }
+      await handleFiles(files, asCompare);
+    },
+    [handleFiles, showToast, t],
+  );
+
+  // The shortcut can arrive from both the native menu and the webview.
+  const openDialogBusy = useRef(false);
+  const showOpenDialog = useCallback(
+    async (asCompare = false) => {
+      if (!hasNativeOpen()) {
+        (asCompare ? compareInputRef : fileInputRef).current?.click();
+        return;
+      }
+      if (openDialogBusy.current) return;
+      openDialogBusy.current = true;
+      try {
+        await openPaths(await pickFiles(asCompare), asCompare);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : String(err));
+      } finally {
+        openDialogBusy.current = false;
+      }
+    },
+    [openPaths, showToast],
   );
 
   const handleSmartMergeFiles = useCallback(
@@ -1396,6 +1488,7 @@ export default function App() {
   );
 
   const handleSaveProject = useCallback(async () => {
+    if (!requireBin()) return;
     const safeRangesNum: Record<number, { min?: number; max?: number }> = {};
     for (const [k, v] of Object.entries(safeRanges)) {
       const n = Number(k);
@@ -1456,10 +1549,12 @@ export default function App() {
     openBins,
     activeBinId,
     dismissedCandidateKeys,
+    requireBin,
     showToast,
   ]);
 
   const handlePrintReport = useCallback(() => {
+    if (!requireBin()) return;
     const html = generateHtmlReport(
       binName,
       compareBin ? compareName : 'Original',
@@ -1470,7 +1565,7 @@ export default function App() {
     if (!printHtmlReport(html)) {
       showToast(t('Unable to open print preview'));
     }
-  }, [binName, compareBin, compareName, bin, xdf, showToast, t]);
+  }, [binName, compareBin, compareName, bin, xdf, requireBin, showToast, t]);
 
   const handleDownloadBin = useCallback(async () => {
     const outName = binName.toLowerCase().endsWith('.bin') ? binName : `${stripExt(binName)}_tuned.bin`;
@@ -1481,6 +1576,7 @@ export default function App() {
   }, [bin, binName, showToast, t]);
 
   const handleExportIntelHex = useCallback(async () => {
+    if (!requireBin()) return;
     const hexText = exportIntelHex(bin);
     const saved = await saveFile(
       hexText,
@@ -1488,9 +1584,10 @@ export default function App() {
       'text/plain;charset=utf-8',
     );
     if (saved) showToast(t('Exported Intel HEX: %@', saved));
-  }, [bin, binName, showToast, t]);
+  }, [bin, binName, requireBin, showToast, t]);
 
   const handleExportSRecord = useCallback(async () => {
+    if (!requireBin()) return;
     const srecText = exportSRecord(bin);
     const saved = await saveFile(
       srecText,
@@ -1498,9 +1595,10 @@ export default function App() {
       'text/plain;charset=utf-8',
     );
     if (saved) showToast(t('Exported Motorola S-Record: %@', saved));
-  }, [bin, binName, showToast, t]);
+  }, [bin, binName, requireBin, showToast, t]);
 
   const handleSplitHiLo = useCallback(async () => {
+    if (!requireBin()) return;
     const { hi, lo } = splitHiLo(bin);
     const base = stripExt(binName || 'MacTuner');
     const saved = await saveFilesToFolder([
@@ -1511,7 +1609,7 @@ export default function App() {
     showToast(
       t('Exported HI (%lld KB) & LO (%lld KB) EPROM halves', Math.round(hi.length / 1024), Math.round(lo.length / 1024)),
     );
-  }, [bin, binName, showToast, t]);
+  }, [bin, binName, requireBin, showToast, t]);
 
   const handleJumpToHex = useCallback((address: number) => {
     setSection('workspace');
@@ -1572,7 +1670,7 @@ export default function App() {
       }
       if (mod && !e.shiftKey && !e.altKey && key === 's') {
         e.preventDefault();
-        setExportReviewOpen(true);
+        openExportReview();
         return;
       }
       if (mod && e.shiftKey && key === 's') {
@@ -1582,12 +1680,12 @@ export default function App() {
       }
       if (mod && !e.shiftKey && !e.altKey && key === 'o') {
         e.preventDefault();
-        fileInputRef.current?.click();
+        void showOpenDialog();
         return;
       }
       if (mod && e.shiftKey && key === 'o') {
         e.preventDefault();
-        compareInputRef.current?.click();
+        void showOpenDialog(true);
         return;
       }
       if (mod && e.altKey && key === 'i') {
@@ -1602,7 +1700,7 @@ export default function App() {
       }
       if (mod && e.shiftKey && key === 'e') {
         e.preventDefault();
-        setExportReviewOpen(true);
+        openExportReview();
         return;
       }
       if (mod && key === 'p') {
@@ -1645,6 +1743,8 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    showOpenDialog,
+    openExportReview,
     handleSaveProject,
     handlePrintReport,
     handleUndo,
@@ -1657,12 +1757,18 @@ export default function App() {
   // Native Tauri menu bar event listener (mounted once via ref so edits never drop menu events!)
   const menuDispatchRef = useRef<(payload: string) => void>(() => {});
   menuDispatchRef.current = (payload: string) => {
+    if (payload.startsWith('open-recent:')) {
+      void openPaths([payload.slice('open-recent:'.length)]);
+      return;
+    }
     switch (payload) {
       case 'check-updates': setUpdateModalOpen(true); void runUpdateCheck(); break;
-      case 'open-file': fileInputRef.current?.click(); break;
-      case 'open-compare': compareInputRef.current?.click(); break;
+      case 'load-demo': handleLoadDemoWorkspace(); break;
+      case 'toggle-demo-at-startup': handleToggleDemoAtStartup(); break;
+      case 'open-file': void showOpenDialog(); break;
+      case 'open-compare': void showOpenDialog(true); break;
       case 'save-project': handleSaveProject(); break;
-      case 'export-bin': setExportReviewOpen(true); break;
+      case 'export-bin': openExportReview(); break;
       case 'export-xdf': handleExportDefinition('xdf', 'xdf'); break;
       case 'print-report': handlePrintReport(); break;
       case 'edit-undo': handleUndo(); break;
@@ -1808,13 +1914,15 @@ export default function App() {
           void runUpdateCheck();
         }}
         onLoadDemo={handleLoadDemoWorkspace}
-        onOpenBin={() => fileInputRef.current?.click()}
-        onOpenCompareBin={() => compareInputRef.current?.click()}
-        onOpenDefinition={() => fileInputRef.current?.click()}
+        loadDemoAtStartup={loadDemoAtStartup}
+        onToggleDemoAtStartup={handleToggleDemoAtStartup}
+        onOpenBin={() => void showOpenDialog()}
+        onOpenCompareBin={() => void showOpenDialog(true)}
+        onOpenDefinition={() => void showOpenDialog()}
         onSmartMergeDefinition={() => smartMergeInputRef.current?.click()}
-        onOpenProject={() => fileInputRef.current?.click()}
+        onOpenProject={() => void showOpenDialog()}
         onSaveProject={handleSaveProject}
-        onExportBin={() => setExportReviewOpen(true)}
+        onExportBin={openExportReview}
         onExportIntelHex={handleExportIntelHex}
         onExportSRecord={handleExportSRecord}
         onExportDefinition={handleExportDefinition}
@@ -1861,7 +1969,7 @@ export default function App() {
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-[12px] font-semibold tracking-[-0.01em] text-white max-w-[130px] xl:max-w-[160px]">
-                {binName}
+                {hasBin ? binName : 'MacTuner'}
               </span>
               {undoStack.length > 0 && (
                 <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-medium text-amber-300 shrink-0">
@@ -1870,7 +1978,7 @@ export default function App() {
               )}
             </div>
             <div className="truncate text-[10px] text-zinc-400">
-              {ecuIdentity.ecuFamily} · MacTuner
+              {hasBin ? `${ecuIdentity.ecuFamily} · MacTuner` : t('No BIN loaded')}
             </div>
           </div>
         </div>
@@ -1878,13 +1986,14 @@ export default function App() {
         {/* Center Apple Pro Segmented Navigation (all 8 tabs visible at 1280x800 with zero clipping) */}
         <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/[0.07] bg-white/[0.035] p-0.5">
           {navItems.map((n) => {
-            const active = section === n.id;
+            const active = hasBin && section === n.id;
             return (
               <button
                 key={n.id}
                 type="button"
+                disabled={!hasBin}
                 onClick={() => setSection(n.id)}
-                className={`flex items-center gap-1 rounded-full px-1.5 xl:px-2 py-1 text-[11px] font-medium transition-all shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1 rounded-full px-1.5 xl:px-2 py-1 text-[11px] font-medium transition-all shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
                   active
                     ? 'bg-[#0a84ff] text-white shadow-[0_1px_8px_rgba(10,132,255,0.4)]'
                     : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'
@@ -1910,7 +2019,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => void showOpenDialog()}
             title={t('Open XDF, A2L/KP, BIN, Project, or Datalog')}
             className="flex items-center gap-1 rounded-lg bg-white/[0.05] px-2 py-1.5 text-[11px] text-zinc-200 hover:bg-white/[0.09] transition cursor-pointer"
           >
@@ -1975,7 +2084,7 @@ export default function App() {
           {/* Export BIN -> PreSaveReviewModal */}
           <button
             type="button"
-            onClick={() => setExportReviewOpen(true)}
+            onClick={openExportReview}
             title={`${t('Export BIN…')} (⌘S)`}
             className="flex items-center gap-1 rounded-lg bg-[#0a84ff] px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1e8fff] shadow-[0_1px_8px_rgba(10,132,255,0.35)] transition cursor-pointer"
           >
@@ -2107,7 +2216,18 @@ export default function App() {
         </div>
       )}
 
+      {!hasBin && (
+        <StartScreen
+          definitionName={xdf ? xdfName : null}
+          recentFiles={recentFiles}
+          onOpen={() => void showOpenDialog()}
+          onOpenRecent={(path) => void openPaths([path])}
+          onLoadDemo={handleLoadDemoWorkspace}
+        />
+      )}
+
       {/* Main Content Area: Sidebar + Multi-BIN Document Bar + Viewport + BottomDrawer (+ Optional Inspector) */}
+      {hasBin && (
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {layoutMode !== 'canvas' && (
           <Sidebar
@@ -2300,7 +2420,7 @@ export default function App() {
               )}
               <button
                 type="button"
-                onClick={() => compareInputRef.current?.click()}
+                onClick={() => void showOpenDialog(true)}
                 title={t('Add BIN…')}
                 className="flex items-center gap-1 rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-zinc-300 hover:bg-white/[0.09] hover:text-white transition cursor-pointer"
               >
@@ -2801,10 +2921,11 @@ export default function App() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Bottom Status Bar (compact single-line at 1280x800, Checksum pill always visible) */}
       <footer className="flex h-7 shrink-0 items-center justify-between border-t border-white/[0.06] bg-[#101115] px-2.5 text-[10.5px] text-zinc-400 gap-1.5 whitespace-nowrap overflow-hidden">
-        <div className="flex items-center gap-1.5 font-mono shrink-0 min-w-0">
+        <div className={hasBin ? 'flex items-center gap-1.5 font-mono shrink-0 min-w-0' : 'invisible'}>
           <span className="font-semibold text-slate-200 truncate max-w-[140px]">{ecuIdentity.ecuFamily}</span>
           <span>·</span>
           <span>{ecuIdentity.fileSizeKB} KB</span>
@@ -2986,7 +3107,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSection('flash')}
-            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition cursor-pointer shrink-0 ${
+            className={`${hasBin ? 'flex' : 'hidden'} items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition cursor-pointer shrink-0 ${
               checksumReport.invalidCount === 0
                 ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
                 : 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
@@ -3067,7 +3188,7 @@ export default function App() {
         onNextChangedMap={() => handleCycleChangedMap(1)}
         onPrevChangedMap={() => handleCycleChangedMap(-1)}
         onQuickSnapshot={handleQuickSnapshot}
-        onExportBin={() => setExportReviewOpen(true)}
+        onExportBin={openExportReview}
         onExportDefinition={handleExportDefinition}
         onPrint={handlePrintReport}
         onSetHeatmapPalette={(p) => {

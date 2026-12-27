@@ -20,6 +20,8 @@ export interface WebMenuBarProps {
   onAbout: () => void;
   onCheckUpdates: () => void;
   onLoadDemo: () => void;
+  loadDemoAtStartup: boolean;
+  onToggleDemoAtStartup: () => void;
   onOpenBin: () => void;
   onOpenCompareBin: () => void;
   onOpenDefinition: () => void;
@@ -110,6 +112,12 @@ export const WebMenuBar: React.FC<WebMenuBarProps> = (props) => {
         { kind: 'item', label: t('Check for Updates…'), action: props.onCheckUpdates },
         { kind: 'separator' },
         { kind: 'item', label: t('Load Demo Workspace'), action: props.onLoadDemo },
+        {
+          kind: 'item',
+          label: t('Load Demo at Startup'),
+          checked: props.loadDemoAtStartup,
+          action: props.onToggleDemoAtStartup,
+        },
       ],
     },
     {
