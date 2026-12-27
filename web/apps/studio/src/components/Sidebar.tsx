@@ -292,7 +292,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       groups.set(catName, list);
     }
 
-    return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
   }, [xdf, mapFilter, changedItemIds, favoriteIds, query, translationMode, t]);
 
   const filteredDiffs = useMemo(() => {
