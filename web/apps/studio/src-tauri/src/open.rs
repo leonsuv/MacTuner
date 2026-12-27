@@ -20,7 +20,7 @@ const MAX_RECENT: usize = 10;
 const MAX_FILE_BYTES: u64 = 128 * 1024 * 1024;
 
 const BIN_EXTENSIONS: &[&str] = &[
-    "bin", "ori", "mod", "hex", "ihx", "s19", "s28", "s37", "srec", "mot",
+    "bin", "ori", "mod", "hex", "ihex", "ihx", "s19", "s28", "s37", "srec", "mot",
 ];
 const OTHER_EXTENSIONS: &[&str] = &["xdf", "xml", "a2l", "csv", "ols", "kp", "mtproj"];
 

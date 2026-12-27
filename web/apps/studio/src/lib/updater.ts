@@ -1,4 +1,4 @@
-export const APP_VERSION = '4.1.7';
+export const APP_VERSION = '4.1.8';
 export const GITHUB_REPO = 'leonsuv/MacTuner';
 
 export interface UpdateInfo {

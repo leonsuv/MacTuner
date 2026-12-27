@@ -1829,7 +1829,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-щракване диапазон · ⌘-щракване отделни клетки · щракване по ос = цял ред/колона · въведете число + ↩ за задаване · +/− стъпка",
       "Fault No.": "№ грешка",
       "Read-only": "Само за четене",
-      "Could not save \"%@\": %@": "Неуспешно записване на „%@“: %@"
+      "Could not save \"%@\": %@": "Неуспешно записване на „%@“: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Заредено е %@. Отворете BIN файл, за да видите картите му.",
+      "Open a BIN, definition or project, or drop files here.": "Отворете BIN, дефиниция или проект, или пуснете файлове тук.",
+      "Recent Files": "Скорошни файлове",
+      "Load Demo at Startup": "Зареждай демо при стартиране"
     }
   },
   "cs": {
@@ -3662,7 +3666,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klik rozsah · ⌘-klik jednotlivé buňky · klik na osu = celý řádek/sloupec · napište číslo + ↩ pro nastavení · +/− krok",
       "Fault No.": "Č. chyby",
       "Read-only": "Jen pro čtení",
-      "Could not save \"%@\": %@": "Nelze uložit „%@“: %@"
+      "Could not save \"%@\": %@": "Nelze uložit „%@“: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Načteno %@. Otevřete soubor BIN pro zobrazení map.",
+      "Open a BIN, definition or project, or drop files here.": "Otevřete BIN, definici nebo projekt, případně sem přetáhněte soubory.",
+      "Recent Files": "Nedávné soubory",
+      "Load Demo at Startup": "Načíst demo při spuštění"
     }
   },
   "de": {
@@ -5495,7 +5503,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-Klick Bereich · ⌘-Klick einzeln · Achse klicken = ganze Zeile/Spalte · Zahl tippen + ↩ setzt · +/− Schritt",
       "Fault No.": "Fehlernr.",
       "Read-only": "Schreibgeschützt",
-      "Could not save \"%@\": %@": "„%@“ konnte nicht gespeichert werden: %@"
+      "Could not save \"%@\": %@": "„%@“ konnte nicht gespeichert werden: %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ geladen. Öffne eine BIN-Datei, um die Kennfelder anzuzeigen.",
+      "Open a BIN, definition or project, or drop files here.": "BIN, Definition oder Projekt öffnen oder Dateien hierher ziehen.",
+      "Recent Files": "Zuletzt geöffnet",
+      "Load Demo at Startup": "Demo beim Start laden"
     }
   },
   "el": {
@@ -7328,7 +7340,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-κλικ εύρος · ⌘-κλικ μεμονωμένα κελιά · κλικ σε άξονα = ολόκληρη γραμμή/στήλη · πληκτρολογήστε αριθμό + ↩ για ορισμό · +/− βήμα",
       "Fault No.": "Αρ. σφάλμ.",
       "Read-only": "Μόνο ανάγνωση",
-      "Could not save \"%@\": %@": "Αδυναμία αποθήκευσης του «%@»: %@"
+      "Could not save \"%@\": %@": "Αδυναμία αποθήκευσης του «%@»: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Φορτώθηκε το %@. Ανοίξτε ένα αρχείο BIN για να δείτε τους χάρτες του.",
+      "Open a BIN, definition or project, or drop files here.": "Ανοίξτε ένα BIN, ορισμό ή έργο, ή αποθέστε αρχεία εδώ.",
+      "Recent Files": "Πρόσφατα αρχεία",
+      "Load Demo at Startup": "Φόρτωση επίδειξης κατά την εκκίνηση"
     }
   },
   "en": {
@@ -9216,7 +9232,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step",
       "Fault No.": "Fault No.",
       "Read-only": "Read-only",
-      "Could not save \"%@\": %@": "Could not save \"%@\": %@"
+      "Could not save \"%@\": %@": "Could not save \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "Loaded %@. Open a BIN to see its maps.",
+      "Open a BIN, definition or project, or drop files here.": "Open a BIN, definition or project, or drop files here.",
+      "Recent Files": "Recent Files",
+      "Load Demo at Startup": "Load Demo at Startup"
     }
   },
   "es": {
@@ -11049,7 +11069,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-clic rango · ⌘-clic celdas sueltas · clic en un eje = fila/columna entera · escribe un número + ↩ para aplicar · +/− paso",
       "Fault No.": "N.º fallo",
       "Read-only": "Solo lectura",
-      "Could not save \"%@\": %@": "No se pudo guardar \"%@\": %@"
+      "Could not save \"%@\": %@": "No se pudo guardar \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ cargado. Abre un archivo BIN para ver sus mapas.",
+      "Open a BIN, definition or project, or drop files here.": "Abre un BIN, definición o proyecto, o suelta archivos aquí.",
+      "Recent Files": "Archivos recientes",
+      "Load Demo at Startup": "Cargar demo al iniciar"
     }
   },
   "fr": {
@@ -12882,7 +12906,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-clic plage · ⌘-clic cellule par cellule · clic sur un axe = ligne/colonne entière · saisir un nombre + ↩ pour appliquer · +/− pas",
       "Fault No.": "N° défaut",
       "Read-only": "Lecture seule",
-      "Could not save \"%@\": %@": "Impossible d’enregistrer « %@ » : %@"
+      "Could not save \"%@\": %@": "Impossible d’enregistrer « %@ » : %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ chargé. Ouvrez un fichier BIN pour afficher ses cartographies.",
+      "Open a BIN, definition or project, or drop files here.": "Ouvrez un BIN, une définition ou un projet, ou déposez des fichiers ici.",
+      "Recent Files": "Fichiers récents",
+      "Load Demo at Startup": "Charger la démo au démarrage"
     }
   },
   "hr": {
@@ -14715,7 +14743,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klik raspon · ⌘-klik pojedinačne ćelije · klik na os = cijeli redak/stupac · upišite broj + ↩ za postavljanje · +/− korak",
       "Fault No.": "Br. greške",
       "Read-only": "Samo za čitanje",
-      "Could not save \"%@\": %@": "Nije moguće spremiti \"%@\": %@"
+      "Could not save \"%@\": %@": "Nije moguće spremiti \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "Učitano %@. Otvorite BIN datoteku za prikaz njezinih mapa.",
+      "Open a BIN, definition or project, or drop files here.": "Otvorite BIN, definiciju ili projekt, ili ispustite datoteke ovdje.",
+      "Recent Files": "Nedavne datoteke",
+      "Load Demo at Startup": "Učitaj demo pri pokretanju"
     }
   },
   "hu": {
@@ -16548,7 +16580,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-kattintás tartomány · ⌘-kattintás egyes cellák · kattintás a tengelyre = teljes sor/oszlop · írjon be egy számot + ↩ a beállításhoz · +/− lépés",
       "Fault No.": "Hibaszám",
       "Read-only": "Csak olvasható",
-      "Could not save \"%@\": %@": "Nem sikerült menteni: „%@” — %@"
+      "Could not save \"%@\": %@": "Nem sikerült menteni: „%@” — %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ betöltve. Nyisson meg egy BIN-fájlt a jellegmezők megtekintéséhez.",
+      "Open a BIN, definition or project, or drop files here.": "Nyisson meg egy BIN-fájlt, definíciót vagy projektet, vagy húzza ide a fájlokat.",
+      "Recent Files": "Legutóbbi fájlok",
+      "Load Demo at Startup": "Demó betöltése indításkor"
     }
   },
   "it": {
@@ -18381,7 +18417,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-clic intervallo · ⌘-clic singole celle · clic su un asse = riga/colonna intera · digita un numero + ↩ per impostare · +/− passo",
       "Fault No.": "N. guasto",
       "Read-only": "Sola lettura",
-      "Could not save \"%@\": %@": "Impossibile salvare \"%@\": %@"
+      "Could not save \"%@\": %@": "Impossibile salvare \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ caricato. Apri un file BIN per visualizzarne le mappe.",
+      "Open a BIN, definition or project, or drop files here.": "Apri un BIN, una definizione o un progetto, oppure trascina i file qui.",
+      "Recent Files": "File recenti",
+      "Load Demo at Startup": "Carica demo all’avvio"
     }
   },
   "ja": {
@@ -20214,7 +20254,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-クリックで範囲 · ⌘-クリックで個別セル · 軸をクリック = 行/列全体 · 数値を入力 + ↩ で設定 · +/− でステップ",
       "Fault No.": "故障番号",
       "Read-only": "読み取り専用",
-      "Could not save \"%@\": %@": "「%@」を保存できませんでした: %@"
+      "Could not save \"%@\": %@": "「%@」を保存できませんでした: %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ を読み込みました。マップを表示するには BIN ファイルを開いてください。",
+      "Open a BIN, definition or project, or drop files here.": "BIN・定義ファイル・プロジェクトを開くか、ここにファイルをドロップしてください。",
+      "Recent Files": "最近使ったファイル",
+      "Load Demo at Startup": "起動時にデモを読み込む"
     }
   },
   "ko": {
@@ -22047,7 +22091,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-클릭 범위 · ⌘-클릭 개별 셀 · 축 클릭 = 행/열 전체 · 숫자 입력 + ↩로 설정 · +/− 단계",
       "Fault No.": "고장 번호",
       "Read-only": "읽기 전용",
-      "Could not save \"%@\": %@": "\"%@\" 저장 실패: %@"
+      "Could not save \"%@\": %@": "\"%@\" 저장 실패: %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ 로드됨. 맵을 보려면 BIN 파일을 여세요.",
+      "Open a BIN, definition or project, or drop files here.": "BIN, 정의 파일 또는 프로젝트를 열거나 파일을 여기에 끌어다 놓으세요.",
+      "Recent Files": "최근 파일",
+      "Load Demo at Startup": "시작 시 데모 불러오기"
     }
   },
   "nl": {
@@ -23880,7 +23928,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klik bereik · ⌘-klik losse cellen · klik op as = hele rij/kolom · typ een getal + ↩ om te zetten · +/− stap",
       "Fault No.": "Foutnr.",
       "Read-only": "Alleen-lezen",
-      "Could not save \"%@\": %@": "Kon \"%@\" niet opslaan: %@"
+      "Could not save \"%@\": %@": "Kon \"%@\" niet opslaan: %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ geladen. Open een BIN-bestand om de kenvelden te bekijken.",
+      "Open a BIN, definition or project, or drop files here.": "Open een BIN, definitie of project, of sleep bestanden hierheen.",
+      "Recent Files": "Recente bestanden",
+      "Load Demo at Startup": "Demo laden bij opstarten"
     }
   },
   "pl": {
@@ -25713,7 +25765,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klik zakres · ⌘-klik pojedyncze komórki · klik na osi = cały wiersz/kolumna · wpisz liczbę + ↩, aby ustawić · +/− krok",
       "Fault No.": "Nr błędu",
       "Read-only": "Tylko do odczytu",
-      "Could not save \"%@\": %@": "Nie można zapisać „%@”: %@"
+      "Could not save \"%@\": %@": "Nie można zapisać „%@”: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Wczytano %@. Otwórz plik BIN, aby zobaczyć jego mapy.",
+      "Open a BIN, definition or project, or drop files here.": "Otwórz plik BIN, definicję lub projekt albo upuść pliki tutaj.",
+      "Recent Files": "Ostatnie pliki",
+      "Load Demo at Startup": "Wczytaj demo przy starcie"
     }
   },
   "pt": {
@@ -27546,7 +27602,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-clique intervalo · ⌘-clique células individuais · clique num eixo = linha/coluna inteira · escreva um número + ↩ para aplicar · +/− passo",
       "Fault No.": "N.º falha",
       "Read-only": "Somente leitura",
-      "Could not save \"%@\": %@": "Não foi possível salvar \"%@\": %@"
+      "Could not save \"%@\": %@": "Não foi possível salvar \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ carregado. Abra um arquivo BIN para ver seus mapas.",
+      "Open a BIN, definition or project, or drop files here.": "Abra um BIN, definição ou projeto, ou solte arquivos aqui.",
+      "Recent Files": "Arquivos recentes",
+      "Load Demo at Startup": "Carregar demo ao iniciar"
     }
   },
   "ro": {
@@ -29379,7 +29439,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-clic interval · ⌘-clic celule individuale · clic pe axă = rând/coloană întreagă · tastați un număr + ↩ pentru a seta · +/− pas",
       "Fault No.": "Nr. eroare",
       "Read-only": "Doar citire",
-      "Could not save \"%@\": %@": "Nu s-a putut salva „%@”: %@"
+      "Could not save \"%@\": %@": "Nu s-a putut salva „%@”: %@",
+      "Loaded %@. Open a BIN to see its maps.": "S-a încărcat %@. Deschide un fișier BIN pentru a-i vedea hărțile.",
+      "Open a BIN, definition or project, or drop files here.": "Deschide un BIN, o definiție sau un proiect, sau trage fișierele aici.",
+      "Recent Files": "Fișiere recente",
+      "Load Demo at Startup": "Încarcă demo la pornire"
     }
   },
   "ru": {
@@ -31212,7 +31276,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-клик диапазон · ⌘-клик отдельные ячейки · клик по оси = вся строка/столбец · введите число + ↩, чтобы задать · +/− шаг",
       "Fault No.": "№ ошибки",
       "Read-only": "Только чтение",
-      "Could not save \"%@\": %@": "Не удалось сохранить «%@»: %@"
+      "Could not save \"%@\": %@": "Не удалось сохранить «%@»: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Загружено: %@. Откройте BIN-файл, чтобы увидеть его карты.",
+      "Open a BIN, definition or project, or drop files here.": "Откройте BIN, описание или проект либо перетащите файлы сюда.",
+      "Recent Files": "Недавние файлы",
+      "Load Demo at Startup": "Загружать демо при запуске"
     }
   },
   "sl": {
@@ -33045,7 +33113,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klik obseg · ⌘-klik posamezne celice · klik na os = cela vrstica/stolpec · vnesite število + ↩ za nastavitev · +/− korak",
       "Fault No.": "Št. napake",
       "Read-only": "Samo za branje",
-      "Could not save \"%@\": %@": "Ni bilo mogoče shraniti »%@«: %@"
+      "Could not save \"%@\": %@": "Ni bilo mogoče shraniti »%@«: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Naloženo %@. Odprite datoteko BIN za prikaz njenih map.",
+      "Open a BIN, definition or project, or drop files here.": "Odprite BIN, definicijo ali projekt ali spustite datoteke sem.",
+      "Recent Files": "Nedavne datoteke",
+      "Load Demo at Startup": "Naloži demo ob zagonu"
     }
   },
   "sq": {
@@ -34878,7 +34950,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klik diapazon · ⌘-klik qeliza të veçanta · klik në bosht = rresht/kolonë e plotë · shkruani një numër + ↩ për ta vendosur · +/− hap",
       "Fault No.": "Nr. gabimit",
       "Read-only": "Vetëm lexim",
-      "Could not save \"%@\": %@": "Nuk u ruajt dot \"%@\": %@"
+      "Could not save \"%@\": %@": "Nuk u ruajt dot \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "U ngarkua %@. Hapni një skedar BIN për të parë hartat e tij.",
+      "Open a BIN, definition or project, or drop files here.": "Hapni një BIN, përkufizim ose projekt, ose lëshoni skedarët këtu.",
+      "Recent Files": "Skedarët e fundit",
+      "Load Demo at Startup": "Ngarko demon në nisje"
     }
   },
   "sr": {
@@ -36711,7 +36787,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-клик опсег · ⌘-клик појединачне ћелије · клик на осу = цео ред/колона · унесите број + ↩ за постављање · +/− корак",
       "Fault No.": "Br. greške",
       "Read-only": "Samo za čitanje",
-      "Could not save \"%@\": %@": "Nije moguće sačuvati \"%@\": %@"
+      "Could not save \"%@\": %@": "Nije moguće sačuvati \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "Učitano %@. Otvorite BIN datoteku da vidite njene mape.",
+      "Open a BIN, definition or project, or drop files here.": "Otvorite BIN, definiciju ili projekat, ili prevucite datoteke ovde.",
+      "Recent Files": "Nedavne datoteke",
+      "Load Demo at Startup": "Učitaj demo pri pokretanju"
     }
   },
   "sv": {
@@ -38544,7 +38624,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-klick intervall · ⌘-klick enskilda celler · klick på axel = hel rad/kolumn · skriv ett tal + ↩ för att ange · +/− steg",
       "Fault No.": "Felnr.",
       "Read-only": "Skrivskyddad",
-      "Could not save \"%@\": %@": "Kunde inte spara \"%@\": %@"
+      "Could not save \"%@\": %@": "Kunde inte spara \"%@\": %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ inläst. Öppna en BIN-fil för att visa dess mappar.",
+      "Open a BIN, definition or project, or drop files here.": "Öppna en BIN-fil, definition eller projekt, eller släpp filer här.",
+      "Recent Files": "Senaste filer",
+      "Load Demo at Startup": "Läs in demo vid start"
     }
   },
   "tr": {
@@ -40377,7 +40461,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-tık aralık · ⌘-tık tek tek hücreler · eksene tık = tüm satır/sütun · sayı yazın + ↩ ile ayarlayın · +/− adım",
       "Fault No.": "Arıza No.",
       "Read-only": "Salt okunur",
-      "Could not save \"%@\": %@": "\"%@\" kaydedilemedi: %@"
+      "Could not save \"%@\": %@": "\"%@\" kaydedilemedi: %@",
+      "Loaded %@. Open a BIN to see its maps.": "%@ yüklendi. Haritalarını görmek için bir BIN dosyası açın.",
+      "Open a BIN, definition or project, or drop files here.": "Bir BIN, tanım veya proje açın ya da dosyaları buraya bırakın.",
+      "Recent Files": "Son Dosyalar",
+      "Load Demo at Startup": "Başlangıçta Demoyu Yükle"
     }
   },
   "uk": {
@@ -42210,7 +42298,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-клік діапазон · ⌘-клік окремі клітинки · клік по осі = весь рядок/стовпець · введіть число + ↩, щоб задати · +/− крок",
       "Fault No.": "№ помилки",
       "Read-only": "Лише читання",
-      "Could not save \"%@\": %@": "Не вдалося зберегти «%@»: %@"
+      "Could not save \"%@\": %@": "Не вдалося зберегти «%@»: %@",
+      "Loaded %@. Open a BIN to see its maps.": "Завантажено %@. Відкрийте BIN-файл, щоб переглянути його карти.",
+      "Open a BIN, definition or project, or drop files here.": "Відкрийте BIN, опис або проєкт чи перетягніть файли сюди.",
+      "Recent Files": "Нещодавні файли",
+      "Load Demo at Startup": "Завантажувати демо під час запуску"
     }
   },
   "zh-Hans": {
@@ -44043,7 +44135,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-点按 选择范围 · ⌘-点按 单个单元格 · 点按坐标轴 = 整行/整列 · 输入数字 + ↩ 设定 · +/− 步进",
       "Fault No.": "故障编号",
       "Read-only": "只读",
-      "Could not save \"%@\": %@": "无法保存“%@”：%@"
+      "Could not save \"%@\": %@": "无法保存“%@”：%@",
+      "Loaded %@. Open a BIN to see its maps.": "已加载 %@。打开 BIN 文件以查看其标定图。",
+      "Open a BIN, definition or project, or drop files here.": "打开 BIN、定义文件或项目，或将文件拖放到此处。",
+      "Recent Files": "最近打开的文件",
+      "Load Demo at Startup": "启动时加载演示工作区"
     }
   },
   "zh-Hant": {
@@ -45876,7 +45972,11 @@
       "⇧-click range · ⌘-click single cells · click an axis = whole row/column · type a number + ↩ to set · +/− step": "⇧-按一下 選擇範圍 · ⌘-按一下 個別儲存格 · 按一下座標軸 = 整列/整欄 · 輸入數字 + ↩ 設定 · +/− 步進",
       "Fault No.": "故障編號",
       "Read-only": "唯讀",
-      "Could not save \"%@\": %@": "無法儲存「%@」：%@"
+      "Could not save \"%@\": %@": "無法儲存「%@」：%@",
+      "Loaded %@. Open a BIN to see its maps.": "已載入 %@。開啟 BIN 檔案以檢視其標定圖。",
+      "Open a BIN, definition or project, or drop files here.": "開啟 BIN、定義檔或專案，或將檔案拖放到此處。",
+      "Recent Files": "最近開啟的檔案",
+      "Load Demo at Startup": "啟動時載入示範工作區"
     }
   }
 }

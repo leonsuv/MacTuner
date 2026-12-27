@@ -1867,7 +1867,7 @@ export default function App() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".bin,.ori,.mod,.hex,.ihx,.s19,.s28,.s37,.srec,.mot,.xdf,.xml,.a2l,.csv,.ols,.kp,.mtproj"
+        accept=".bin,.ori,.mod,.hex,.ihex,.ihx,.s19,.s28,.s37,.srec,.mot,.xdf,.xml,.a2l,.csv,.ols,.kp,.mtproj"
         className="hidden"
         onChange={(e) => {
           if (e.target.files) void handleFiles(e.target.files, false);
@@ -1877,7 +1877,7 @@ export default function App() {
       <input
         ref={compareInputRef}
         type="file"
-        accept=".bin,.ori,.mod,.hex,.ihx,.s19,.s28,.s37,.srec,.mot"
+        accept=".bin,.ori,.mod,.hex,.ihex,.ihx,.s19,.s28,.s37,.srec,.mot"
         className="hidden"
         onChange={(e) => {
           if (e.target.files) void handleFiles(e.target.files, true);

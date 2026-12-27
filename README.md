@@ -62,7 +62,7 @@ Looking for a specific workflow on macOS? See the guides on **[TunerPro Alternat
 ## Install
 
 - **Web App (zero install):** Open **[mactuner.azendix.de/web](https://mactuner.azendix.de/web/)** — runs 100% locally in your browser.
-- **macOS (Universal Apple Silicon &amp; Intel):** Download `MacTuner-4.1.7.zip` from [**Releases**](../../releases/latest) and move `MacTuner.app` to `/Applications`, or install via Homebrew (`Casks/mactuner.rb`):
+- **macOS (Universal Apple Silicon &amp; Intel):** Download `MacTuner-4.1.8.zip` from [**Releases**](../../releases/latest) and move `MacTuner.app` to `/Applications`, or install via Homebrew (`Casks/mactuner.rb`):
   ```sh
   brew upgrade --cask mactuner
   ```
@@ -107,7 +107,7 @@ Thank you to everyone contributing reverse-engineering research, ECU/TCU support
 </a>
 
 - **[@mbalous](https://github.com/mbalous)** — Bosch TriCore PFLASH checksum parsing, zero-terminated BMW SWE block support &amp; innermost-first nested sub-block repair for BMW MEVD17.2 / MEVD17.2.G ([#2](https://github.com/leonsuv/MacTuner/issues/2), [#3](https://github.com/leonsuv/MacTuner/pull/3))
-- **[@chriskinal](https://github.com/chriskinal)** — Native desktop &amp; browser Save / Choose Folder dialogs across every Studio save &amp; export ([#4](https://github.com/leonsuv/MacTuner/pull/4)) and Cummins big-endian DTC table &amp; fault-number scanning ([#5](https://github.com/leonsuv/MacTuner/pull/5))
+- **[@chriskinal](https://github.com/chriskinal)** — Native desktop &amp; browser Save / Open / Open Recent dialogs &amp; optional startup demo screen ([#4](https://github.com/leonsuv/MacTuner/pull/4), [#7](https://github.com/leonsuv/MacTuner/pull/7)), Cummins big-endian DTC table &amp; fault-number scanning ([#5](https://github.com/leonsuv/MacTuner/pull/5)), and natural numbered section sorting ([#6](https://github.com/leonsuv/MacTuner/pull/6))
 
 ---
 
