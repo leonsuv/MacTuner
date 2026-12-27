@@ -1,6 +1,7 @@
-use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
-use tauri::Emitter;
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
+use tauri::{Emitter, Manager};
 
+mod open;
 mod save;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -10,17 +11,30 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .manage(save::OutputFolder::default())
+        .manage(open::OpenFiles::default())
         .invoke_handler(tauri::generate_handler![
             save::save_file,
             save::pick_output_folder,
-            save::write_to_output_folder
+            save::write_to_output_folder,
+            open::pick_files,
+            open::read_file,
+            open::recent_files,
+            open::show_demo_at_startup
         ])
         .setup(|app| {
             let check_updates = MenuItemBuilder::with_id("check-updates", "Check for Updates…").build(app)?;
+            let load_demo = MenuItemBuilder::with_id("load-demo", "Load Demo Workspace").build(app)?;
+            let demo_at_startup =
+                CheckMenuItemBuilder::with_id("toggle-demo-at-startup", "Load Demo at Startup")
+                    .checked(true)
+                    .build(app)?;
             let app_menu = SubmenuBuilder::new(app, "MacTuner")
                 .about(None)
                 .separator()
                 .item(&check_updates)
+                .separator()
+                .item(&load_demo)
+                .item(&demo_at_startup)
                 .separator()
                 .services()
                 .separator()
@@ -34,6 +48,7 @@ pub fn run() {
             let open_file = MenuItemBuilder::with_id("open-file", "Open BIN / XDF / A2L / OLS / Project…")
                 .accelerator("CmdOrCtrl+O")
                 .build(app)?;
+            let open_recent = SubmenuBuilder::new(app, "Open Recent").build()?;
             let open_compare = MenuItemBuilder::with_id("open-compare", "Open Comparison BIN…")
                 .accelerator("CmdOrCtrl+Shift+O")
                 .build(app)?;
@@ -50,6 +65,7 @@ pub fn run() {
 
             let file_menu = SubmenuBuilder::new(app, "File")
                 .item(&open_file)
+                .item(&open_recent)
                 .item(&open_compare)
                 .separator()
                 .item(&save_project)
@@ -152,7 +168,16 @@ pub fn run() {
                 .build()?;
 
             app.set_menu(menu)?;
+            app.manage(open::MenuHandles {
+                recent: open_recent,
+                demo_at_startup,
+            });
+            open::load_recent(app.handle());
             app.on_menu_event(|app_handle, event| {
+                if event.id().as_ref() == open::CLEAR_RECENT {
+                    open::clear_recent(app_handle);
+                    return;
+                }
                 let _ = app_handle.emit("mactuner-menu", event.id().as_ref());
             });
 

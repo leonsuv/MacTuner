@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{State, WebviewWindow};
+use tauri::{Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 /// Folder most recently chosen through `pick_output_folder`.
@@ -99,6 +99,9 @@ pub async fn save_file(
     };
     let path = chosen.into_path().map_err(|e| e.to_string())?;
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    if path.extension().is_some_and(|e| e == "mtproj") {
+        crate::open::add_recent(window.app_handle(), &path);
+    }
     Ok(Some(
         path.file_name()
             .map(|n| n.to_string_lossy().into_owned())
