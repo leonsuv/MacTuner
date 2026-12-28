@@ -1833,7 +1833,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Заредено е %@. Отворете BIN файл, за да видите картите му.",
       "Open a BIN, definition or project, or drop files here.": "Отворете BIN, дефиниция или проект, или пуснете файлове тук.",
       "Recent Files": "Скорошни файлове",
-      "Load Demo at Startup": "Зареждай демо при стартиране"
+      "Load Demo at Startup": "Зареждай демо при стартиране",
+      "Unsaved Changes": "Незапазени промени",
+      "Discard Changes": "Отхвърли промените",
+      "Discard & Quit": "Отхвърли и излез",
+      "Save Project…": "Запази проекта…",
+      "Export XDF…": "Експортирай XDF…",
+      "Keep Open in Tab": "Остави отворено в раздел",
+      "Save your unsaved changes before loading the Demo Workspace?": "Запазване на промените преди зареждане на демо средата?",
+      "Save your unsaved changes before opening \"%@\"?": "Запазване на промените преди отваряне на „%@“?",
+      "Save your modified definition before loading \"%@\"?": "Запазване на променената дефиниция преди зареждане на „%@“?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Запазване на промените в „%@“ преди отваряне на „%@“?",
+      "Save changes to \"%@\" before closing?": "Запазване на промените в „%@“ преди затваряне?",
+      "Save your unsaved changes before quitting MacTuner?": "Запазване на промените преди изход от MacTuner?"
     }
   },
   "cs": {
@@ -3670,7 +3682,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Načteno %@. Otevřete soubor BIN pro zobrazení map.",
       "Open a BIN, definition or project, or drop files here.": "Otevřete BIN, definici nebo projekt, případně sem přetáhněte soubory.",
       "Recent Files": "Nedávné soubory",
-      "Load Demo at Startup": "Načíst demo při spuštění"
+      "Load Demo at Startup": "Načíst demo při spuštění",
+      "Unsaved Changes": "Neuložené změny",
+      "Discard Changes": "Zahodit změny",
+      "Discard & Quit": "Zahodit a ukončit",
+      "Save Project…": "Uložit projekt…",
+      "Export XDF…": "Exportovat XDF…",
+      "Keep Open in Tab": "Ponechat otevřené na kartě",
+      "Save your unsaved changes before loading the Demo Workspace?": "Uložit neuložené změny před načtením demo pracovního prostoru?",
+      "Save your unsaved changes before opening \"%@\"?": "Uložit neuložené změny před otevřením „%@“?",
+      "Save your modified definition before loading \"%@\"?": "Uložit upravenou definici před načtením „%@“?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Uložit změny v „%@“ před otevřením „%@“?",
+      "Save changes to \"%@\" before closing?": "Uložit změny v „%@“ před zavřením?",
+      "Save your unsaved changes before quitting MacTuner?": "Uložit neuložené změny před ukončením MacTuneru?"
     }
   },
   "de": {
@@ -5507,7 +5531,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ geladen. Öffne eine BIN-Datei, um die Kennfelder anzuzeigen.",
       "Open a BIN, definition or project, or drop files here.": "BIN, Definition oder Projekt öffnen oder Dateien hierher ziehen.",
       "Recent Files": "Zuletzt geöffnet",
-      "Load Demo at Startup": "Demo beim Start laden"
+      "Load Demo at Startup": "Demo beim Start laden",
+      "Unsaved Changes": "Ungespeicherte Änderungen",
+      "Discard Changes": "Änderungen verwerfen",
+      "Discard & Quit": "Verwerfen & Beenden",
+      "Save Project…": "Projekt speichern…",
+      "Export XDF…": "XDF exportieren…",
+      "Keep Open in Tab": "Im Tab geöffnet lassen",
+      "Save your unsaved changes before loading the Demo Workspace?": "Ungespeicherte Änderungen vor dem Laden des Demo-Arbeitsbereichs speichern?",
+      "Save your unsaved changes before opening \"%@\"?": "Ungespeicherte Änderungen vor dem Öffnen von „%@“ speichern?",
+      "Save your modified definition before loading \"%@\"?": "Geänderte Definition vor dem Laden von „%@“ speichern?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Änderungen an „%@“ vor dem Öffnen von „%@“ speichern?",
+      "Save changes to \"%@\" before closing?": "Änderungen an „%@“ vor dem Schließen speichern?",
+      "Save your unsaved changes before quitting MacTuner?": "Ungespeicherte Änderungen vor dem Beenden von MacTuner speichern?"
     }
   },
   "el": {
@@ -7344,7 +7380,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Φορτώθηκε το %@. Ανοίξτε ένα αρχείο BIN για να δείτε τους χάρτες του.",
       "Open a BIN, definition or project, or drop files here.": "Ανοίξτε ένα BIN, ορισμό ή έργο, ή αποθέστε αρχεία εδώ.",
       "Recent Files": "Πρόσφατα αρχεία",
-      "Load Demo at Startup": "Φόρτωση επίδειξης κατά την εκκίνηση"
+      "Load Demo at Startup": "Φόρτωση επίδειξης κατά την εκκίνηση",
+      "Unsaved Changes": "Μη αποθηκευμένες αλλαγές",
+      "Discard Changes": "Απόρριψη αλλαγών",
+      "Discard & Quit": "Απόρριψη και έξοδος",
+      "Save Project…": "Αποθήκευση έργου…",
+      "Export XDF…": "Εξαγωγή XDF…",
+      "Keep Open in Tab": "Διατήρηση ανοιχτού σε καρτέλα",
+      "Save your unsaved changes before loading the Demo Workspace?": "Αποθήκευση των μη αποθηκευμένων αλλαγών πριν από τη φόρτωση του χώρου επίδειξης;",
+      "Save your unsaved changes before opening \"%@\"?": "Αποθήκευση των μη αποθηκευμένων αλλαγών πριν από το άνοιγμα του «%@»; ",
+      "Save your modified definition before loading \"%@\"?": "Αποθήκευση του τροποποιημένου ορισμού πριν από τη φόρτωση του «%@»; ",
+      "Save changes to \"%@\" before opening \"%@\"?": "Αποθήκευση αλλαγών στο «%@» πριν από το άνοιγμα του «%@»; ",
+      "Save changes to \"%@\" before closing?": "Αποθήκευση αλλαγών στο «%@» πριν από το κλείσιμο;",
+      "Save your unsaved changes before quitting MacTuner?": "Αποθήκευση των μη αποθηκευμένων αλλαγών πριν από την έξοδο από το MacTuner;"
     }
   },
   "en": {
@@ -9236,7 +9284,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Loaded %@. Open a BIN to see its maps.",
       "Open a BIN, definition or project, or drop files here.": "Open a BIN, definition or project, or drop files here.",
       "Recent Files": "Recent Files",
-      "Load Demo at Startup": "Load Demo at Startup"
+      "Load Demo at Startup": "Load Demo at Startup",
+      "Unsaved Changes": "Unsaved Changes",
+      "Discard Changes": "Discard Changes",
+      "Discard & Quit": "Discard & Quit",
+      "Save Project…": "Save Project…",
+      "Export XDF…": "Export XDF…",
+      "Keep Open in Tab": "Keep Open in Tab",
+      "Save your unsaved changes before loading the Demo Workspace?": "Save your unsaved changes before loading the Demo Workspace?",
+      "Save your unsaved changes before opening \"%@\"?": "Save your unsaved changes before opening \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Save your modified definition before loading \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Save changes to \"%@\" before opening \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Save changes to \"%@\" before closing?",
+      "Save your unsaved changes before quitting MacTuner?": "Save your unsaved changes before quitting MacTuner?"
     }
   },
   "es": {
@@ -11073,7 +11133,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ cargado. Abre un archivo BIN para ver sus mapas.",
       "Open a BIN, definition or project, or drop files here.": "Abre un BIN, definición o proyecto, o suelta archivos aquí.",
       "Recent Files": "Archivos recientes",
-      "Load Demo at Startup": "Cargar demo al iniciar"
+      "Load Demo at Startup": "Cargar demo al iniciar",
+      "Unsaved Changes": "Cambios sin guardar",
+      "Discard Changes": "Descartar cambios",
+      "Discard & Quit": "Descartar y salir",
+      "Save Project…": "Guardar proyecto…",
+      "Export XDF…": "Exportar XDF…",
+      "Keep Open in Tab": "Mantener abierto en pestaña",
+      "Save your unsaved changes before loading the Demo Workspace?": "¿Guardar los cambios no guardados antes de cargar el espacio de demostración?",
+      "Save your unsaved changes before opening \"%@\"?": "¿Guardar los cambios no guardados antes de abrir \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "¿Guardar la definición modificada antes de cargar \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "¿Guardar los cambios en \"%@\" antes de abrir \"%@\"?",
+      "Save changes to \"%@\" before closing?": "¿Guardar los cambios en \"%@\" antes de cerrar?",
+      "Save your unsaved changes before quitting MacTuner?": "¿Guardar los cambios no guardados antes de salir de MacTuner?"
     }
   },
   "fr": {
@@ -12910,7 +12982,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ chargé. Ouvrez un fichier BIN pour afficher ses cartographies.",
       "Open a BIN, definition or project, or drop files here.": "Ouvrez un BIN, une définition ou un projet, ou déposez des fichiers ici.",
       "Recent Files": "Fichiers récents",
-      "Load Demo at Startup": "Charger la démo au démarrage"
+      "Load Demo at Startup": "Charger la démo au démarrage",
+      "Unsaved Changes": "Modifications non enregistrées",
+      "Discard Changes": "Ignorer les modifications",
+      "Discard & Quit": "Ignorer et quitter",
+      "Save Project…": "Enregistrer le projet…",
+      "Export XDF…": "Exporter XDF…",
+      "Keep Open in Tab": "Garder ouvert dans un onglet",
+      "Save your unsaved changes before loading the Demo Workspace?": "Enregistrer vos modifications avant de charger l’espace démo ?",
+      "Save your unsaved changes before opening \"%@\"?": "Enregistrer vos modifications avant d’ouvrir « %@ » ?",
+      "Save your modified definition before loading \"%@\"?": "Enregistrer la définition modifiée avant de charger « %@ » ?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Enregistrer les modifications de « %@ » avant d’ouvrir « %@ » ?",
+      "Save changes to \"%@\" before closing?": "Enregistrer les modifications de « %@ » avant de fermer ?",
+      "Save your unsaved changes before quitting MacTuner?": "Enregistrer vos modifications avant de quitter MacTuner ?"
     }
   },
   "hr": {
@@ -14747,7 +14831,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Učitano %@. Otvorite BIN datoteku za prikaz njezinih mapa.",
       "Open a BIN, definition or project, or drop files here.": "Otvorite BIN, definiciju ili projekt, ili ispustite datoteke ovdje.",
       "Recent Files": "Nedavne datoteke",
-      "Load Demo at Startup": "Učitaj demo pri pokretanju"
+      "Load Demo at Startup": "Učitaj demo pri pokretanju",
+      "Unsaved Changes": "Nespremljene promjene",
+      "Discard Changes": "Odbaci promjene",
+      "Discard & Quit": "Odbaci i izađi",
+      "Save Project…": "Spremi projekt…",
+      "Export XDF…": "Izvezi XDF…",
+      "Keep Open in Tab": "Zadrži otvoreno u kartici",
+      "Save your unsaved changes before loading the Demo Workspace?": "Spremiti nespremljene promjene prije učitavanja demo radnog prostora?",
+      "Save your unsaved changes before opening \"%@\"?": "Spremiti nespremljene promjene prije otvaranja \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Spremiti izmijenjenu definiciju prije učitavanja \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Spremiti promjene u \"%@\" prije otvaranja \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Spremiti promjene u \"%@\" prije zatvaranja?",
+      "Save your unsaved changes before quitting MacTuner?": "Spremiti nespremljene promjene prije izlaska iz MacTunera?"
     }
   },
   "hu": {
@@ -16584,7 +16680,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ betöltve. Nyisson meg egy BIN-fájlt a jellegmezők megtekintéséhez.",
       "Open a BIN, definition or project, or drop files here.": "Nyisson meg egy BIN-fájlt, definíciót vagy projektet, vagy húzza ide a fájlokat.",
       "Recent Files": "Legutóbbi fájlok",
-      "Load Demo at Startup": "Demó betöltése indításkor"
+      "Load Demo at Startup": "Demó betöltése indításkor",
+      "Unsaved Changes": "Nem mentett módosítások",
+      "Discard Changes": "Módosítások elvetése",
+      "Discard & Quit": "Elvetés és kilépés",
+      "Save Project…": "Projekt mentése…",
+      "Export XDF…": "XDF exportálása…",
+      "Keep Open in Tab": "Megnyitva tartás lapon",
+      "Save your unsaved changes before loading the Demo Workspace?": "Menti a nem mentett módosításokat a demó munkaterület betöltése előtt?",
+      "Save your unsaved changes before opening \"%@\"?": "Menti a nem mentett módosításokat a(z) „%@” megnyitása előtt?",
+      "Save your modified definition before loading \"%@\"?": "Menti a módosított definíciót a(z) „%@” betöltése előtt?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Menti a(z) „%@” módosításait a(z) „%@” megnyitása előtt?",
+      "Save changes to \"%@\" before closing?": "Menti a(z) „%@” módosításait bezárás előtt?",
+      "Save your unsaved changes before quitting MacTuner?": "Menti a nem mentett módosításokat a MacTuner bezárása előtt?"
     }
   },
   "it": {
@@ -18421,7 +18529,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ caricato. Apri un file BIN per visualizzarne le mappe.",
       "Open a BIN, definition or project, or drop files here.": "Apri un BIN, una definizione o un progetto, oppure trascina i file qui.",
       "Recent Files": "File recenti",
-      "Load Demo at Startup": "Carica demo all’avvio"
+      "Load Demo at Startup": "Carica demo all’avvio",
+      "Unsaved Changes": "Modifiche non salvate",
+      "Discard Changes": "Ignora modifiche",
+      "Discard & Quit": "Ignora ed esci",
+      "Save Project…": "Salva progetto…",
+      "Export XDF…": "Esporta XDF…",
+      "Keep Open in Tab": "Mantieni aperto nella scheda",
+      "Save your unsaved changes before loading the Demo Workspace?": "Salvare le modifiche non salvate prima di caricare l’area demo?",
+      "Save your unsaved changes before opening \"%@\"?": "Salvare le modifiche non salvate prima di aprire \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Salvare la definizione modificata prima di caricare \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Salvare le modifiche a \"%@\" prima di aprire \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Salvare le modifiche a \"%@\" prima di chiudere?",
+      "Save your unsaved changes before quitting MacTuner?": "Salvare le modifiche non salvate prima di uscire da MacTuner?"
     }
   },
   "ja": {
@@ -20258,7 +20378,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ を読み込みました。マップを表示するには BIN ファイルを開いてください。",
       "Open a BIN, definition or project, or drop files here.": "BIN・定義ファイル・プロジェクトを開くか、ここにファイルをドロップしてください。",
       "Recent Files": "最近使ったファイル",
-      "Load Demo at Startup": "起動時にデモを読み込む"
+      "Load Demo at Startup": "起動時にデモを読み込む",
+      "Unsaved Changes": "未保存の変更",
+      "Discard Changes": "変更を破棄",
+      "Discard & Quit": "破棄して終了",
+      "Save Project…": "プロジェクトを保存…",
+      "Export XDF…": "XDF を書き出し…",
+      "Keep Open in Tab": "タブで開いたままにする",
+      "Save your unsaved changes before loading the Demo Workspace?": "デモワークスペースを読み込む前に未保存の変更を保存しますか？",
+      "Save your unsaved changes before opening \"%@\"?": "「%@」を開く前に未保存の変更を保存しますか？",
+      "Save your modified definition before loading \"%@\"?": "「%@」を読み込む前に変更された定義を保存しますか？",
+      "Save changes to \"%@\" before opening \"%@\"?": "「%2$@」を開く前に「%1$@」への変更を保存しますか？",
+      "Save changes to \"%@\" before closing?": "閉じる前に「%@」への変更を保存しますか？",
+      "Save your unsaved changes before quitting MacTuner?": "MacTuner を終了する前に未保存の変更を保存しますか？"
     }
   },
   "ko": {
@@ -22095,7 +22227,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ 로드됨. 맵을 보려면 BIN 파일을 여세요.",
       "Open a BIN, definition or project, or drop files here.": "BIN, 정의 파일 또는 프로젝트를 열거나 파일을 여기에 끌어다 놓으세요.",
       "Recent Files": "최근 파일",
-      "Load Demo at Startup": "시작 시 데모 불러오기"
+      "Load Demo at Startup": "시작 시 데모 불러오기",
+      "Unsaved Changes": "저장되지 않은 변경 사항",
+      "Discard Changes": "변경 사항 버리기",
+      "Discard & Quit": "버리고 종료",
+      "Save Project…": "프로젝트 저장…",
+      "Export XDF…": "XDF 내보내기…",
+      "Keep Open in Tab": "탭에 열린 상태로 유지",
+      "Save your unsaved changes before loading the Demo Workspace?": "데모 작업 공간을 불러오기 전에 저장되지 않은 변경 사항을 저장하시겠습니까?",
+      "Save your unsaved changes before opening \"%@\"?": "\"%@\" 파일을 열기 전에 저장되지 않은 변경 사항을 저장하시겠습니까?",
+      "Save your modified definition before loading \"%@\"?": "\"%@\" 파일을 불러오기 전에 수정된 정의를 저장하시겠습니까?",
+      "Save changes to \"%@\" before opening \"%@\"?": "\"%2$@\" 파일을 열기 전에 \"%1$@\"의 변경 사항을 저장하시겠습니까?",
+      "Save changes to \"%@\" before closing?": "닫기 전에 \"%@\"의 변경 사항을 저장하시겠습니까?",
+      "Save your unsaved changes before quitting MacTuner?": "MacTuner를 종료하기 전에 저장되지 않은 변경 사항을 저장하시겠습니까?"
     }
   },
   "nl": {
@@ -23932,7 +24076,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ geladen. Open een BIN-bestand om de kenvelden te bekijken.",
       "Open a BIN, definition or project, or drop files here.": "Open een BIN, definitie of project, of sleep bestanden hierheen.",
       "Recent Files": "Recente bestanden",
-      "Load Demo at Startup": "Demo laden bij opstarten"
+      "Load Demo at Startup": "Demo laden bij opstarten",
+      "Unsaved Changes": "Niet-opgeslagen wijzigingen",
+      "Discard Changes": "Wijzigingen verwerpen",
+      "Discard & Quit": "Verwerpen en afsluiten",
+      "Save Project…": "Project opslaan…",
+      "Export XDF…": "XDF exporteren…",
+      "Keep Open in Tab": "Geopend houden in tabblad",
+      "Save your unsaved changes before loading the Demo Workspace?": "Niet-opgeslagen wijzigingen opslaan vóór het laden van de demo-werkruimte?",
+      "Save your unsaved changes before opening \"%@\"?": "Niet-opgeslagen wijzigingen opslaan vóór het openen van \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Gewijzigde definitie opslaan vóór het laden van \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Wijzigingen in \"%@\" opslaan vóór het openen van \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Wijzigingen in \"%@\" opslaan vóór het sluiten?",
+      "Save your unsaved changes before quitting MacTuner?": "Niet-opgeslagen wijzigingen opslaan vóór het afsluiten van MacTuner?"
     }
   },
   "pl": {
@@ -25769,7 +25925,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Wczytano %@. Otwórz plik BIN, aby zobaczyć jego mapy.",
       "Open a BIN, definition or project, or drop files here.": "Otwórz plik BIN, definicję lub projekt albo upuść pliki tutaj.",
       "Recent Files": "Ostatnie pliki",
-      "Load Demo at Startup": "Wczytaj demo przy starcie"
+      "Load Demo at Startup": "Wczytaj demo przy starcie",
+      "Unsaved Changes": "Niezapisane zmiany",
+      "Discard Changes": "Odrzuć zmiany",
+      "Discard & Quit": "Odrzuć i zakończ",
+      "Save Project…": "Zapisz projekt…",
+      "Export XDF…": "Eksportuj XDF…",
+      "Keep Open in Tab": "Pozostaw otwarte w karcie",
+      "Save your unsaved changes before loading the Demo Workspace?": "Zapisać niezapisane zmiany przed wczytaniem przestrzeni demo?",
+      "Save your unsaved changes before opening \"%@\"?": "Zapisać niezapisane zmiany przed otwarciem „%@”?",
+      "Save your modified definition before loading \"%@\"?": "Zapisać zmodyfikowaną definicję przed wczytaniem „%@”?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Zapisać zmiany w „%@” przed otwarciem „%@”?",
+      "Save changes to \"%@\" before closing?": "Zapisać zmiany w „%@” przed zamknięciem?",
+      "Save your unsaved changes before quitting MacTuner?": "Zapisać niezapisane zmiany przed zamknięciem MacTuner?"
     }
   },
   "pt": {
@@ -27606,7 +27774,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ carregado. Abra um arquivo BIN para ver seus mapas.",
       "Open a BIN, definition or project, or drop files here.": "Abra um BIN, definição ou projeto, ou solte arquivos aqui.",
       "Recent Files": "Arquivos recentes",
-      "Load Demo at Startup": "Carregar demo ao iniciar"
+      "Load Demo at Startup": "Carregar demo ao iniciar",
+      "Unsaved Changes": "Alterações não salvas",
+      "Discard Changes": "Descartar alterações",
+      "Discard & Quit": "Descartar e sair",
+      "Save Project…": "Salvar projeto…",
+      "Export XDF…": "Exportar XDF…",
+      "Keep Open in Tab": "Manter aberto na aba",
+      "Save your unsaved changes before loading the Demo Workspace?": "Salvar alterações não salvas antes de carregar o espaço de demonstração?",
+      "Save your unsaved changes before opening \"%@\"?": "Salvar alterações não salvas antes de abrir \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Salvar a definição modificada antes de carregar \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Salvar alterações em \"%@\" antes de abrir \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Salvar alterações em \"%@\" antes de fechar?",
+      "Save your unsaved changes before quitting MacTuner?": "Salvar alterações não salvas antes de sair do MacTuner?"
     }
   },
   "ro": {
@@ -29443,7 +29623,19 @@
       "Loaded %@. Open a BIN to see its maps.": "S-a încărcat %@. Deschide un fișier BIN pentru a-i vedea hărțile.",
       "Open a BIN, definition or project, or drop files here.": "Deschide un BIN, o definiție sau un proiect, sau trage fișierele aici.",
       "Recent Files": "Fișiere recente",
-      "Load Demo at Startup": "Încarcă demo la pornire"
+      "Load Demo at Startup": "Încarcă demo la pornire",
+      "Unsaved Changes": "Modificări nesalvate",
+      "Discard Changes": "Renunță la modificări",
+      "Discard & Quit": "Renunță și ieși",
+      "Save Project…": "Salvează proiectul…",
+      "Export XDF…": "Exportă XDF…",
+      "Keep Open in Tab": "Păstrează deschis în filă",
+      "Save your unsaved changes before loading the Demo Workspace?": "Salvați modificările nesalvate înainte de încărcarea spațiului demo?",
+      "Save your unsaved changes before opening \"%@\"?": "Salvați modificările nesalvate înainte de a deschide „%@”?",
+      "Save your modified definition before loading \"%@\"?": "Salvați definiția modificată înainte de a încărca „%@”?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Salvați modificările din „%@” înainte de a deschide „%@”?",
+      "Save changes to \"%@\" before closing?": "Salvați modificările din „%@” înainte de închidere?",
+      "Save your unsaved changes before quitting MacTuner?": "Salvați modificările nesalvate înainte de a închide MacTuner?"
     }
   },
   "ru": {
@@ -31280,7 +31472,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Загружено: %@. Откройте BIN-файл, чтобы увидеть его карты.",
       "Open a BIN, definition or project, or drop files here.": "Откройте BIN, описание или проект либо перетащите файлы сюда.",
       "Recent Files": "Недавние файлы",
-      "Load Demo at Startup": "Загружать демо при запуске"
+      "Load Demo at Startup": "Загружать демо при запуске",
+      "Unsaved Changes": "Несохранённые изменения",
+      "Discard Changes": "Отменить изменения",
+      "Discard & Quit": "Отменить и выйти",
+      "Save Project…": "Сохранить проект…",
+      "Export XDF…": "Экспорт XDF…",
+      "Keep Open in Tab": "Оставить открытым во вкладке",
+      "Save your unsaved changes before loading the Demo Workspace?": "Сохранить несохранённые изменения перед загрузкой демо-проекта?",
+      "Save your unsaved changes before opening \"%@\"?": "Сохранить несохранённые изменения перед открытием «%@»?",
+      "Save your modified definition before loading \"%@\"?": "Сохранить изменённое описание перед загрузкой «%@»?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Сохранить изменения в «%@» перед открытием «%@»?",
+      "Save changes to \"%@\" before closing?": "Сохранить изменения в «%@» перед закрытием?",
+      "Save your unsaved changes before quitting MacTuner?": "Сохранить несохранённые изменения перед выходом из MacTuner?"
     }
   },
   "sl": {
@@ -33117,7 +33321,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Naloženo %@. Odprite datoteko BIN za prikaz njenih map.",
       "Open a BIN, definition or project, or drop files here.": "Odprite BIN, definicijo ali projekt ali spustite datoteke sem.",
       "Recent Files": "Nedavne datoteke",
-      "Load Demo at Startup": "Naloži demo ob zagonu"
+      "Load Demo at Startup": "Naloži demo ob zagonu",
+      "Unsaved Changes": "Neshranjene spremembe",
+      "Discard Changes": "Zavrzi spremembe",
+      "Discard & Quit": "Zavrzi in končaj",
+      "Save Project…": "Shrani projekt…",
+      "Export XDF…": "Izvozi XDF…",
+      "Keep Open in Tab": "Ohrani odprto v zavihku",
+      "Save your unsaved changes before loading the Demo Workspace?": "Shranim neshranjene spremembe pred nalaganjem demo delovnega prostora?",
+      "Save your unsaved changes before opening \"%@\"?": "Shranim neshranjene spremembe pred odpiranjem »%@«?",
+      "Save your modified definition before loading \"%@\"?": "Shranim spremenjeno definicijo pred nalaganjem »%@«?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Shranim spremembe v »%@« pred odpiranjem »%@«?",
+      "Save changes to \"%@\" before closing?": "Shranim spremembe v »%@« pred zapiranjem?",
+      "Save your unsaved changes before quitting MacTuner?": "Shranim neshranjene spremembe pred izhodom iz MacTunerja?"
     }
   },
   "sq": {
@@ -34954,7 +35170,19 @@
       "Loaded %@. Open a BIN to see its maps.": "U ngarkua %@. Hapni një skedar BIN për të parë hartat e tij.",
       "Open a BIN, definition or project, or drop files here.": "Hapni një BIN, përkufizim ose projekt, ose lëshoni skedarët këtu.",
       "Recent Files": "Skedarët e fundit",
-      "Load Demo at Startup": "Ngarko demon në nisje"
+      "Load Demo at Startup": "Ngarko demon në nisje",
+      "Unsaved Changes": "Ndryshime të paruajtura",
+      "Discard Changes": "Hidh poshtë ndryshimet",
+      "Discard & Quit": "Hidh poshtë dhe dil",
+      "Save Project…": "Ruaj projektin…",
+      "Export XDF…": "Eksporto XDF…",
+      "Keep Open in Tab": "Mbaje hapur në skedë",
+      "Save your unsaved changes before loading the Demo Workspace?": "Të ruhen ndryshimet e paruajtura para ngarkimit të hapësirës demo?",
+      "Save your unsaved changes before opening \"%@\"?": "Të ruhen ndryshimet e paruajtura para hapjes së \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Të ruhet përkufizimi i ndryshuar para ngarkimit të \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Të ruhen ndryshimet te \"%@\" para hapjes së \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Të ruhen ndryshimet te \"%@\" para mbylljes?",
+      "Save your unsaved changes before quitting MacTuner?": "Të ruhen ndryshimet e paruajtura para daljes nga MacTuner?"
     }
   },
   "sr": {
@@ -36791,7 +37019,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Učitano %@. Otvorite BIN datoteku da vidite njene mape.",
       "Open a BIN, definition or project, or drop files here.": "Otvorite BIN, definiciju ili projekat, ili prevucite datoteke ovde.",
       "Recent Files": "Nedavne datoteke",
-      "Load Demo at Startup": "Učitaj demo pri pokretanju"
+      "Load Demo at Startup": "Učitaj demo pri pokretanju",
+      "Unsaved Changes": "Nesačuvane izmene",
+      "Discard Changes": "Odbaci izmene",
+      "Discard & Quit": "Odbaci i izađi",
+      "Save Project…": "Sačuvaj projekat…",
+      "Export XDF…": "Izvezi XDF…",
+      "Keep Open in Tab": "Zadrži otvoreno u kartici",
+      "Save your unsaved changes before loading the Demo Workspace?": "Sačuvati nesačuvane izmene pre učitavanja demo radnog prostora?",
+      "Save your unsaved changes before opening \"%@\"?": "Sačuvati nesačuvane izmene pre otvaranja \"%@\"?",
+      "Save your modified definition before loading \"%@\"?": "Sačuvati izmenjenu definiciju pre učitavanja \"%@\"?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Sačuvati izmene u \"%@\" pre otvaranja \"%@\"?",
+      "Save changes to \"%@\" before closing?": "Sačuvati izmene u \"%@\" pre zatvaranja?",
+      "Save your unsaved changes before quitting MacTuner?": "Sačuvati nesačuvane izmene pre izlaska iz MacTunera?"
     }
   },
   "sv": {
@@ -38628,7 +38868,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ inläst. Öppna en BIN-fil för att visa dess mappar.",
       "Open a BIN, definition or project, or drop files here.": "Öppna en BIN-fil, definition eller projekt, eller släpp filer här.",
       "Recent Files": "Senaste filer",
-      "Load Demo at Startup": "Läs in demo vid start"
+      "Load Demo at Startup": "Läs in demo vid start",
+      "Unsaved Changes": "Osparade ändringar",
+      "Discard Changes": "Ignorera ändringar",
+      "Discard & Quit": "Ignorera och avsluta",
+      "Save Project…": "Spara projekt…",
+      "Export XDF…": "Exportera XDF…",
+      "Keep Open in Tab": "Behåll öppen i flik",
+      "Save your unsaved changes before loading the Demo Workspace?": "Spara osparade ändringar innan demoarbetsytan läses in?",
+      "Save your unsaved changes before opening \"%@\"?": "Spara osparade ändringar innan \"%@\" öppnas?",
+      "Save your modified definition before loading \"%@\"?": "Spara ändrad definition innan \"%@\" läses in?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Spara ändringar i \"%@\" innan \"%@\" öppnas?",
+      "Save changes to \"%@\" before closing?": "Spara ändringar i \"%@\" innan stängning?",
+      "Save your unsaved changes before quitting MacTuner?": "Spara osparade ändringar innan MacTuner avslutas?"
     }
   },
   "tr": {
@@ -40465,7 +40717,19 @@
       "Loaded %@. Open a BIN to see its maps.": "%@ yüklendi. Haritalarını görmek için bir BIN dosyası açın.",
       "Open a BIN, definition or project, or drop files here.": "Bir BIN, tanım veya proje açın ya da dosyaları buraya bırakın.",
       "Recent Files": "Son Dosyalar",
-      "Load Demo at Startup": "Başlangıçta Demoyu Yükle"
+      "Load Demo at Startup": "Başlangıçta Demoyu Yükle",
+      "Unsaved Changes": "Kaydedilmemiş Değişiklikler",
+      "Discard Changes": "Değişiklikleri Yoksay",
+      "Discard & Quit": "Yoksay ve Çık",
+      "Save Project…": "Projeyi Kaydet…",
+      "Export XDF…": "XDF Dışa Aktar…",
+      "Keep Open in Tab": "Sekmede Açık Tut",
+      "Save your unsaved changes before loading the Demo Workspace?": "Demo çalışma alanını yüklemeden önce kaydedilmemiş değişiklikler kaydedilsin mi?",
+      "Save your unsaved changes before opening \"%@\"?": "\"%@\" açılmadan önce kaydedilmemiş değişiklikler kaydedilsin mi?",
+      "Save your modified definition before loading \"%@\"?": "\"%@\" yüklenmeden önce değiştirilmiş tanım kaydedilsin mi?",
+      "Save changes to \"%@\" before opening \"%@\"?": "\"%2$@\" açılmadan önce \"%1$@\" üzerindeki değişiklikler kaydedilsin mi?",
+      "Save changes to \"%@\" before closing?": "Kapatmadan önce \"%@\" üzerindeki değişiklikler kaydedilsin mi?",
+      "Save your unsaved changes before quitting MacTuner?": "MacTuner’dan çıkmadan önce kaydedilmemiş değişiklikler kaydedilsin mi?"
     }
   },
   "uk": {
@@ -42302,7 +42566,19 @@
       "Loaded %@. Open a BIN to see its maps.": "Завантажено %@. Відкрийте BIN-файл, щоб переглянути його карти.",
       "Open a BIN, definition or project, or drop files here.": "Відкрийте BIN, опис або проєкт чи перетягніть файли сюди.",
       "Recent Files": "Нещодавні файли",
-      "Load Demo at Startup": "Завантажувати демо під час запуску"
+      "Load Demo at Startup": "Завантажувати демо під час запуску",
+      "Unsaved Changes": "Незбережені зміни",
+      "Discard Changes": "Відхилити зміни",
+      "Discard & Quit": "Відхилити й вийти",
+      "Save Project…": "Зберегти проєкт…",
+      "Export XDF…": "Експортувати XDF…",
+      "Keep Open in Tab": "Залишити відкритим у вкладці",
+      "Save your unsaved changes before loading the Demo Workspace?": "Зберегти незбережені зміни перед завантаженням демо-середовища?",
+      "Save your unsaved changes before opening \"%@\"?": "Зберегти незбережені зміни перед відкриттям «%@»?",
+      "Save your modified definition before loading \"%@\"?": "Зберегти змінений опис перед завантаженням «%@»?",
+      "Save changes to \"%@\" before opening \"%@\"?": "Зберегти зміни у «%@» перед відкриттям «%@»?",
+      "Save changes to \"%@\" before closing?": "Зберегти зміни у «%@» перед закриттям?",
+      "Save your unsaved changes before quitting MacTuner?": "Зберегти незбережені зміни перед виходом із MacTuner?"
     }
   },
   "zh-Hans": {
@@ -44139,7 +44415,19 @@
       "Loaded %@. Open a BIN to see its maps.": "已加载 %@。打开 BIN 文件以查看其标定图。",
       "Open a BIN, definition or project, or drop files here.": "打开 BIN、定义文件或项目，或将文件拖放到此处。",
       "Recent Files": "最近打开的文件",
-      "Load Demo at Startup": "启动时加载演示工作区"
+      "Load Demo at Startup": "启动时加载演示工作区",
+      "Unsaved Changes": "未保存的更改",
+      "Discard Changes": "放弃更改",
+      "Discard & Quit": "放弃并退出",
+      "Save Project…": "保存项目…",
+      "Export XDF…": "导出 XDF…",
+      "Keep Open in Tab": "在标签页中保持打开",
+      "Save your unsaved changes before loading the Demo Workspace?": "加载演示工作区前是否保存未保存的更改？",
+      "Save your unsaved changes before opening \"%@\"?": "打开“%@”前是否保存未保存的更改？",
+      "Save your modified definition before loading \"%@\"?": "加载“%@”前是否保存已修改的定义文件？",
+      "Save changes to \"%@\" before opening \"%@\"?": "打开“%2$@”前是否保存对“%1$@”的更改？",
+      "Save changes to \"%@\" before closing?": "关闭前是否保存对“%@”的更改？",
+      "Save your unsaved changes before quitting MacTuner?": "退出 MacTuner 前是否保存未保存的更改？"
     }
   },
   "zh-Hant": {
@@ -45976,7 +46264,19 @@
       "Loaded %@. Open a BIN to see its maps.": "已載入 %@。開啟 BIN 檔案以檢視其標定圖。",
       "Open a BIN, definition or project, or drop files here.": "開啟 BIN、定義檔或專案，或將檔案拖放到此處。",
       "Recent Files": "最近開啟的檔案",
-      "Load Demo at Startup": "啟動時載入示範工作區"
+      "Load Demo at Startup": "啟動時載入示範工作區",
+      "Unsaved Changes": "未儲存的變更",
+      "Discard Changes": "捨棄變更",
+      "Discard & Quit": "捨棄並結束",
+      "Save Project…": "儲存專案…",
+      "Export XDF…": "匯出 XDF…",
+      "Keep Open in Tab": "在分頁中保持開啟",
+      "Save your unsaved changes before loading the Demo Workspace?": "載入示範工作區前是否要儲存未儲存的變更？",
+      "Save your unsaved changes before opening \"%@\"?": "開啟「%@」前是否要儲存未儲存的變更？",
+      "Save your modified definition before loading \"%@\"?": "載入「%@」前是否要儲存已修改的定義檔？",
+      "Save changes to \"%@\" before opening \"%@\"?": "開啟「%2$@」前是否要儲存對「%1$@」的變更？",
+      "Save changes to \"%@\" before closing?": "關閉前是否要儲存對「%@」的變更？",
+      "Save your unsaved changes before quitting MacTuner?": "結束 MacTuner 前是否要儲存未儲存的變更？"
     }
   }
 }

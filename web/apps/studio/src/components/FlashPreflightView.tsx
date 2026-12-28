@@ -244,6 +244,7 @@ export interface FlashPreflightViewProps {
   onAddSnapshotToMultiCompare?: (snapshot: Snapshot) => void;
   onUpdateHistoryNote?: (index: number, note: string) => void;
   onAutoFixDiagnostic?: (finding: DiagnosticFinding) => void;
+  onMarkBinSaved?: (savedBytes: Uint8Array) => void;
 }
 
 function formatHex(addr: number): string {
@@ -329,6 +330,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
   onAddSnapshotToMultiCompare,
   onUpdateHistoryNote,
   onAutoFixDiagnostic,
+  onMarkBinSaved,
 }) => {
   const { t } = useI18n();
   const [subTab, setSubTab] = useState<FlashSubTab>('preflight');
@@ -634,6 +636,7 @@ export const FlashPreflightView: React.FC<FlashPreflightViewProps> = ({
     const outBinName = `${baseName}_${presetSlug}.bin`;
     const savedBin = await saveFile(exportBytes, outBinName);
     if (!savedBin) return;
+    onMarkBinSaved?.(exportBytes);
 
     let savedChangeList = false;
 

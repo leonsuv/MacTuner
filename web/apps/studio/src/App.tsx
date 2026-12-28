@@ -104,6 +104,7 @@ import { printHtmlReport } from './lib/printReport';
 import { CommandPalette, type LayoutMode, type PaletteSection } from './components/CommandPalette';
 import { BottomDrawer } from './components/BottomDrawer';
 import { StartScreen } from './components/StartScreen';
+import { UnsavedChangesModal, type UnsavedChangesPrompt } from './components/UnsavedChangesModal';
 import { UpdateModal } from './components/UpdateModal';
 import { WebMenuBar } from './components/WebMenuBar';
 import type { DatalogPoint3D } from './components/Surface3DCanvas';
@@ -112,12 +113,15 @@ import { APP_VERSION, checkForUpdates, type UpdateInfo } from './lib/updater';
 import { saveFile, saveFilesToFolder } from './lib/saveFile';
 import {
   baseName,
+  confirmNativeAppExit,
   getLoadDemoAtStartup,
   hasNativeOpen,
   pickFiles,
   readFile,
   saveLoadDemoAtStartup,
+  setNativeUnsavedChanges,
   showDemoAtStartupInMenu,
+  watchCloseRequested,
   watchRecentFiles,
   type RecentFile,
 } from './lib/openFile';
@@ -145,6 +149,22 @@ interface OpenBinDocument {
   id: string;
   name: string;
   bytes: Uint8Array;
+  savedBytes: Uint8Array;
+}
+
+function makeBinDoc(id: string, name: string, bytes: Uint8Array): OpenBinDocument {
+  return { id, name, bytes, savedBytes: bytes.slice() };
+}
+
+function isBinDocDirty(doc: OpenBinDocument): boolean {
+  if (!doc.id) return false;
+  const a = doc.bytes;
+  const b = doc.savedBytes;
+  if (a.length !== b.length) return true;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return true;
+  }
+  return false;
 }
 
 interface HistoryEntry {
@@ -268,7 +288,19 @@ function wordFormatToLayout(fmt: HexWordFormat): { bits: number; lsbFirst: boole
 }
 
 /** Stands in for the active BIN while none is open. */
-const NO_BIN: OpenBinDocument = { id: '', name: '', bytes: new Uint8Array(0) };
+const NO_BIN: OpenBinDocument = {
+  id: '',
+  name: '',
+  bytes: new Uint8Array(0),
+  savedBytes: new Uint8Array(0),
+};
+
+interface PerBinHistoryState {
+  openedSnapshot: Uint8Array;
+  undoStack: HistoryEntry[];
+  redoStack: HistoryEntry[];
+  importedHistory: ProjectHistoryEntry[];
+}
 
 export default function App() {
   const [loadDemoAtStartup, setLoadDemoAtStartup] = useState<boolean>(() => getLoadDemoAtStartup());
@@ -279,8 +311,8 @@ export default function App() {
   const [openBins, setOpenBins] = useState<OpenBinDocument[]>(() =>
     initialDemo
       ? [
-          { id: 'bin-stage1', name: initialDemo.stage1Name, bytes: initialDemo.stage1Bin },
-          { id: 'bin-stock', name: initialDemo.stockName, bytes: initialDemo.stockBin },
+          makeBinDoc('bin-stage1', initialDemo.stage1Name, initialDemo.stage1Bin),
+          makeBinDoc('bin-stock', initialDemo.stockName, initialDemo.stockBin),
         ]
       : [],
   );
@@ -289,6 +321,9 @@ export default function App() {
   const [openedSnapshot, setOpenedSnapshot] = useState<Uint8Array>(
     () => initialDemo?.stage1Bin.slice() ?? NO_BIN.bytes,
   );
+  const [xdfDirty, setXdfDirty] = useState<boolean>(false);
+  const [unsavedPrompt, setUnsavedPrompt] = useState<UnsavedChangesPrompt | null>(null);
+  const binHistoriesRef = useRef<Record<string, PerBinHistoryState>>({});
   const hasBin = openBins.length > 0;
 
   const activeBinDoc = useMemo(
@@ -450,6 +485,83 @@ export default function App() {
   const openExportReview = useCallback(() => {
     if (requireBin()) setExportReviewOpen(true);
   }, [requireBin]);
+
+  const dirtyBins = useMemo(() => openBins.filter(isBinDocDirty), [openBins]);
+  const isActiveBinDirty = useMemo(() => isBinDocDirty(activeBinDoc), [activeBinDoc]);
+  const hasAnyUnsavedChanges = dirtyBins.length > 0 || xdfDirty;
+
+  const markDocSaved = useCallback((docId: string, savedSnapshot?: Uint8Array) => {
+    setOpenBins((prev) =>
+      prev.map((doc) =>
+        doc.id === docId
+          ? { ...doc, savedBytes: (savedSnapshot ?? doc.bytes).slice() }
+          : doc,
+      ),
+    );
+  }, []);
+
+  const markAllSaved = useCallback(() => {
+    setOpenBins((prev) => prev.map((doc) => ({ ...doc, savedBytes: doc.bytes.slice() })));
+    setXdfDirty(false);
+  }, []);
+
+  const switchActiveBinDoc = useCallback(
+    (targetDoc: OpenBinDocument, freshHistory?: PerBinHistoryState) => {
+      if (activeBinId) {
+        binHistoriesRef.current[activeBinId] = {
+          openedSnapshot,
+          undoStack,
+          redoStack,
+          importedHistory,
+        };
+      }
+      const restored =
+        freshHistory ??
+        binHistoriesRef.current[targetDoc.id] ?? {
+          openedSnapshot: targetDoc.savedBytes.slice(),
+          undoStack: [],
+          redoStack: [],
+          importedHistory: [],
+        };
+      binHistoriesRef.current[targetDoc.id] = restored;
+      setActiveBinId(targetDoc.id);
+      setOpenedSnapshot(restored.openedSnapshot);
+      setUndoStack(restored.undoStack);
+      setRedoStack(restored.redoStack);
+      setImportedHistory(restored.importedHistory);
+      setChecksumProfileId(detectChecksumPlugin(targetDoc.bytes).id);
+    },
+    [activeBinId, openedSnapshot, undoStack, redoStack, importedHistory],
+  );
+
+  const exportSpecificBinDoc = useCallback(
+    async (doc: OpenBinDocument): Promise<boolean> => {
+      const outName = doc.name.toLowerCase().endsWith('.bin')
+        ? doc.name
+        : `${stripExt(doc.name || 'MacTuner')}_tuned.bin`;
+      const saved = await saveFile(doc.bytes, outName);
+      if (!saved) return false;
+      markDocSaved(doc.id, doc.bytes);
+      showToast(t('Exported %@ (%lld KB)', saved, Math.round(doc.bytes.length / 1024)));
+      return true;
+    },
+    [markDocSaved, showToast, t],
+  );
+
+  // Sync unsaved state with Tauri native Close/Quit guard and browser beforeunload
+  useEffect(() => {
+    setNativeUnsavedChanges(hasAnyUnsavedChanges);
+  }, [hasAnyUnsavedChanges]);
+
+  useEffect(() => {
+    if (!hasAnyUnsavedChanges || hasNativeOpen()) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasAnyUnsavedChanges]);
 
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
   useEffect(() => watchRecentFiles(setRecentFiles), []);
@@ -847,6 +959,7 @@ export default function App() {
       });
       setSelectedItemId(updatedItem.id);
       setIdeTabs((prev) => (prev.includes(updatedItem.id) ? prev : [...prev, updatedItem.id]));
+      setXdfDirty(true);
       setXdfEditorOpen(false);
       setXdfModalDraft(null);
       showToast(t('Saved XDF item: %@', updatedItem.title));
@@ -872,6 +985,7 @@ export default function App() {
         next.delete(id);
         return next;
       });
+      setXdfDirty(true);
       showToast(t('Deleted item from XDF definition'));
     },
     [selectedItemId, showToast, t],
@@ -893,6 +1007,7 @@ export default function App() {
         };
         return { ...base, categories: { ...base.categories, [nextId]: name } };
       });
+      setXdfDirty(true);
       return nextId;
     },
     [xdf?.categories],
@@ -1086,6 +1201,7 @@ export default function App() {
         showToast(t('Added %@ to XDF', item.title));
         return { ...base, items: [item, ...base.items] };
       });
+      setXdfDirty(true);
     },
     [showToast, t],
   );
@@ -1144,14 +1260,15 @@ export default function App() {
     if (!compareBinId) return;
     const prevActive = activeBinId;
     const prevCompare = compareBinId;
-    setActiveBinId(prevCompare);
-    setCompareBinId(prevActive);
     const nextDoc = openBins.find((b) => b.id === prevCompare);
+    setCompareBinId(prevActive);
     if (nextDoc) {
-      setOpenedSnapshot(nextDoc.bytes.slice());
+      switchActiveBinDoc(nextDoc);
       showToast(t('Swapped active BIN → %@', nextDoc.name));
+    } else {
+      setActiveBinId(prevCompare);
     }
-  }, [activeBinId, compareBinId, openBins, showToast, t]);
+  }, [activeBinId, compareBinId, openBins, switchActiveBinDoc, showToast, t]);
 
   const handleFiles = useCallback(
     async (files: FileList | File[], asCompare = false) => {
@@ -1167,13 +1284,16 @@ export default function App() {
               showToast(t('Failed to load %@: project file exceeds 128 MB limit.', file.name));
               continue;
             }
+            if (!(await confirmWorkspaceDiscardRef.current(t('Save your unsaved changes before opening "%@"?', file.name)))) {
+              return;
+            }
             const text = await file.text();
             const proj = parseProject(text);
             let nextDocs: OpenBinDocument[] = [];
             let mainId = `bin-${Date.now()}`;
             let cmpId: string | null = null;
             if (proj.openBins && proj.openBins.length > 0) {
-              nextDocs = proj.openBins.map((b) => ({ id: b.id, name: b.name, bytes: b.bytes }));
+              nextDocs = proj.openBins.map((b) => makeBinDoc(b.id, b.name, b.bytes));
               const activeDoc = proj.openBins.find((b) => b.isActive) ?? proj.openBins[0];
               mainId = activeDoc.id;
               if (proj.compareBin) {
@@ -1182,21 +1302,23 @@ export default function App() {
                   cmpId = matchCmp.id;
                 } else {
                   cmpId = `bin-cmp-${Date.now()}`;
-                  nextDocs.push({ id: cmpId, name: proj.compareName ?? 'Comparison.bin', bytes: proj.compareBin });
+                  nextDocs.push(makeBinDoc(cmpId, proj.compareName ?? 'Comparison.bin', proj.compareBin));
                 }
               }
             } else {
-              nextDocs = [{ id: mainId, name: proj.binName, bytes: proj.bin }];
+              nextDocs = [makeBinDoc(mainId, proj.binName, proj.bin)];
               if (proj.compareBin) {
                 cmpId = `bin-cmp-${Date.now()}`;
-                nextDocs.push({ id: cmpId, name: proj.compareName ?? 'Comparison.bin', bytes: proj.compareBin });
+                nextDocs.push(makeBinDoc(cmpId, proj.compareName ?? 'Comparison.bin', proj.compareBin));
               }
             }
+            binHistoriesRef.current = {};
             setOpenBins(nextDocs);
             setActiveBinId(mainId);
             setCompareBinId(cmpId);
             setOpenedSnapshot(proj.bin.slice());
             setXdf(proj.xdf ?? null);
+            setXdfDirty(false);
             if (proj.xdfName) setXdfName(proj.xdfName);
             if (proj.markers) setMarkers(proj.markers);
             if (proj.lockedItemIds) setLockedItemIds(new Set(proj.lockedItemIds));
@@ -1221,23 +1343,30 @@ export default function App() {
             if (proj.dismissedCandidateKeys) {
               setDismissedCandidateKeys(new Set(proj.dismissedCandidateKeys));
             }
-            if (proj.historyEntries && proj.historyEntries.length > 0) {
-              setImportedHistory(proj.historyEntries);
-            } else {
-              setImportedHistory([]);
-            }
+            const nextImported = proj.historyEntries && proj.historyEntries.length > 0 ? proj.historyEntries : [];
+            setImportedHistory(nextImported);
             setUndoStack([]);
             setSelectedItemId(proj.xdf?.items[0]?.id ?? null);
             setRedoStack([]);
+            binHistoriesRef.current[mainId] = {
+              openedSnapshot: proj.bin.slice(),
+              undoStack: [],
+              redoStack: [],
+              importedHistory: nextImported,
+            };
             showToast(t('Opened project: %@', file.name));
           } else if (lower.endsWith('.ols') || lower.endsWith('.kp')) {
             if (file.size > MAX_BIN_FILE_BYTES) {
               showToast(t('Failed to load %@: binary definition exceeds 64 MB limit.', file.name));
               continue;
             }
+            if (!(await confirmXdfDiscardRef.current(file.name))) {
+              return;
+            }
             const rawBuf = new Uint8Array(await file.arrayBuffer());
             const parsed = importBinaryDefinition(file.name, rawBuf);
             setXdf(parsed);
+            setXdfDirty(false);
             setXdfName(file.name);
             setSelectedItemId(parsed.items[0]?.id ?? null);
             let extractedMsg = '';
@@ -1248,13 +1377,14 @@ export default function App() {
                 if (embedded) {
                   const embId = `bin-ols-${Date.now()}`;
                   const embName = `${stripExt(file.name)}.bin`;
-                  setOpenBins((prev) => [...prev, { id: embId, name: embName, bytes: embedded }]);
-                  setActiveBinId(embId);
-                  setOpenedSnapshot(embedded.slice());
-                  setUndoStack([]);
-                  setImportedHistory([]);
-                  setRedoStack([]);
-                  setChecksumProfileId(detectChecksumPlugin(embedded).id);
+                  const embDoc = makeBinDoc(embId, embName, embedded);
+                  setOpenBins((prev) => [...prev, embDoc]);
+                  switchActiveBinDoc(embDoc, {
+                    openedSnapshot: embedded.slice(),
+                    undoStack: [],
+                    redoStack: [],
+                    importedHistory: [],
+                  });
                   extractedMsg = t(' + extracted %lld KB BIN', Math.round(embedded.length / 1024));
                   break;
                 }
@@ -1271,9 +1401,13 @@ export default function App() {
               showToast(t('Failed to load %@: definition file exceeds 32 MB limit.', file.name));
               continue;
             }
+            if (!(await confirmXdfDiscardRef.current(file.name))) {
+              return;
+            }
             const text = await file.text();
             const parsed = importDefinition(file.name, text);
             setXdf(parsed);
+            setXdfDirty(false);
             setXdfName(file.name);
             setSelectedItemId(parsed.items[0]?.id ?? null);
             showToast(t('Loaded definition: %@ (%lld items)', file.name, parsed.items.length));
@@ -1284,8 +1418,12 @@ export default function App() {
             }
             const rawBuf = new Uint8Array(await file.arrayBuffer());
             if (isWinOLSBinary(rawBuf)) {
+              if (!(await confirmXdfDiscardRef.current(file.name))) {
+                return;
+              }
               const parsed = importBinaryDefinition(file.name, rawBuf);
               setXdf(parsed);
+              setXdfDirty(false);
               setXdfName(file.name);
               setSelectedItemId(parsed.items[0]?.id ?? null);
               showToast(t('Loaded WinOLS definition: %@ (%lld items)', file.name, parsed.items.length));
@@ -1293,19 +1431,41 @@ export default function App() {
             }
             const buf = parseBinaryFile(file.name, rawBuf);
             const newId = `bin-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-            setOpenBins((prev) => [...prev, { id: newId, name: file.name, bytes: buf }]);
+            const newDoc = makeBinDoc(newId, file.name, buf);
             if (asCompare && hasActiveBin) {
+              setOpenBins((prev) => [...prev, newDoc]);
               setCompareBinId(newId);
               showToast(t('Added comparison BIN: %@', file.name));
             } else {
+              const decision = await confirmBeforeOpeningPrimaryBinRef.current(file.name);
+              if (decision === 'cancel') return;
               hasActiveBin = true;
-              setActiveBinId(newId);
-              setOpenedSnapshot(buf.slice());
-              setUndoStack([]);
-              setImportedHistory([]);
-              setRedoStack([]);
-              const detected = detectChecksumPlugin(buf);
-              setChecksumProfileId(detected.id);
+              if (decision === 'discard-active' && activeBinDoc.id) {
+                const discardedId = activeBinDoc.id;
+                delete binHistoriesRef.current[discardedId];
+                setOpenBins((prev) => [...prev.filter((b) => b.id !== discardedId), newDoc]);
+                if (compareBinId === discardedId) setCompareBinId(null);
+                setActiveBinId(newDoc.id);
+                setOpenedSnapshot(buf.slice());
+                setUndoStack([]);
+                setRedoStack([]);
+                setImportedHistory([]);
+                binHistoriesRef.current[newDoc.id] = {
+                  openedSnapshot: buf.slice(),
+                  undoStack: [],
+                  redoStack: [],
+                  importedHistory: [],
+                };
+                setChecksumProfileId(detectChecksumPlugin(buf).id);
+              } else {
+                setOpenBins((prev) => [...prev, newDoc]);
+                switchActiveBinDoc(newDoc, {
+                  openedSnapshot: buf.slice(),
+                  undoStack: [],
+                  redoStack: [],
+                  importedHistory: [],
+                });
+              }
               showToast(t('Loaded %@ (%lld KB)', file.name, Math.round(buf.length / 1024)));
             }
           }
@@ -1318,7 +1478,7 @@ export default function App() {
         }
       }
     },
-    [bin.length, hasBin, showToast, t],
+    [activeBinDoc.id, bin.length, compareBinId, hasBin, showToast, switchActiveBinDoc, t],
   );
 
   const openPaths = useCallback(
@@ -1383,6 +1543,7 @@ export default function App() {
         }
         const merged = smartMergeDefinitions(xdf, incoming);
         setXdf(merged.document);
+        setXdfDirty(true);
         showToast(
           t(
             'Smart-merged %@: %lld updated, %lld added, %lld preserved',
@@ -1443,16 +1604,18 @@ export default function App() {
     }
   }, [xdf, compareBin, openedSnapshot, bin, showToast, t]);
 
-  const handleLoadDemoWorkspace = useCallback(() => {
+  const applyLoadDemoWorkspace = useCallback(() => {
     const demo = createMed17DemoBundle();
+    binHistoriesRef.current = {};
     setOpenBins([
-      { id: 'bin-stage1', name: demo.stage1Name, bytes: demo.stage1Bin },
-      { id: 'bin-stock', name: demo.stockName, bytes: demo.stockBin },
+      makeBinDoc('bin-stage1', demo.stage1Name, demo.stage1Bin),
+      makeBinDoc('bin-stock', demo.stockName, demo.stockBin),
     ]);
     setActiveBinId('bin-stage1');
     setCompareBinId('bin-stock');
     setOpenedSnapshot(demo.stage1Bin.slice());
     setXdf(demo.xdf);
+    setXdfDirty(false);
     setXdfName(demo.xdfName);
     setSelectedItemId(demo.xdf.items[0]?.id ?? null);
     setIdeTabs(demo.xdf.items.slice(0, 3).map((it) => it.id));
@@ -1465,12 +1628,21 @@ export default function App() {
     showToast(t('Loaded MED17.5 Demo Workspace'));
   }, [showToast, t]);
 
+  const handleLoadDemoWorkspace = useCallback(() => {
+    void (async () => {
+      if (!(await confirmWorkspaceDiscardRef.current(t('Save your unsaved changes before loading the Demo Workspace?')))) {
+        return;
+      }
+      applyLoadDemoWorkspace();
+    })();
+  }, [applyLoadDemoWorkspace, t]);
+
   const handleExportDefinition = useCallback(
-    async (format: DefinitionExportFormat, ext: string) => {
+    async (format: DefinitionExportFormat, ext: string): Promise<boolean> => {
       setExportDefMenuOpen(false);
       if (!xdf) {
         showToast(t('No XDF definition loaded to export'));
-        return;
+        return false;
       }
       const data = exportDefinition(xdf, format);
       const mime =
@@ -1482,13 +1654,16 @@ export default function App() {
               ? 'text/plain;charset=utf-8'
               : 'application/xml;charset=utf-8';
       const saved = await saveFile(data, `${stripExt(xdfName || 'MacTuner')}.${ext}`, mime);
-      if (saved) showToast(t('Exported %@', saved));
+      if (!saved) return false;
+      setXdfDirty(false);
+      showToast(t('Exported %@', saved));
+      return true;
     },
     [xdf, xdfName, showToast, t],
   );
 
-  const handleSaveProject = useCallback(async () => {
-    if (!requireBin()) return;
+  const handleSaveProject = useCallback(async (): Promise<boolean> => {
+    if (!requireBin()) return false;
     const safeRangesNum: Record<number, { min?: number; max?: number }> = {};
     for (const [k, v] of Object.entries(safeRanges)) {
       const n = Number(k);
@@ -1530,7 +1705,10 @@ export default function App() {
       `${stripExt(binName || 'MacTuner')}.mtproj`,
       'application/json;charset=utf-8',
     );
-    if (saved) showToast(t('Saved %@', saved));
+    if (!saved) return false;
+    markAllSaved();
+    showToast(t('Saved %@', saved));
+    return true;
   }, [
     binName,
     bin,
@@ -1549,9 +1727,260 @@ export default function App() {
     openBins,
     activeBinId,
     dismissedCandidateKeys,
+    markAllSaved,
     requireBin,
     showToast,
+    t,
   ]);
+
+  // --- Unsaved-Changes Confirmation Guards (Demo, Open, Close Tab, Quit/Close Window) ---
+  const confirmWorkspaceDiscard = useCallback(
+    (message: string, forQuit = false): Promise<boolean> => {
+      if (!hasAnyUnsavedChanges) return Promise.resolve(true);
+      const items = [
+        ...dirtyBins.map((b) => b.name),
+        ...(xdfDirty && xdf ? [`${xdfName || 'Definition.xdf'} (XDF)`] : []),
+      ];
+      const singleBinOnly = dirtyBins.length === 1 && !xdfDirty;
+      const xdfOnly = dirtyBins.length === 0 && xdfDirty;
+      return new Promise<boolean>((resolve) => {
+        const finish = (ok: boolean) => {
+          setUnsavedPrompt(null);
+          resolve(ok);
+        };
+        setUnsavedPrompt({
+          title: t('Unsaved Changes'),
+          message,
+          items,
+          saveLabel: xdfOnly
+            ? t('Export XDF…')
+            : singleBinOnly
+              ? t('Export BIN…')
+              : t('Save Project…'),
+          ...(singleBinOnly
+            ? {
+                secondarySaveLabel: t('Save Project…'),
+                onSecondarySave: async () => {
+                  const ok = await handleSaveProject();
+                  if (ok) finish(true);
+                  return ok;
+                },
+              }
+            : xdfOnly && hasBin
+              ? {
+                  secondarySaveLabel: t('Save Project…'),
+                  onSecondarySave: async () => {
+                    const ok = await handleSaveProject();
+                    if (ok) finish(true);
+                    return ok;
+                  },
+                }
+              : {}),
+          discardLabel: forQuit ? t('Discard & Quit') : t('Discard Changes'),
+          onSave: async () => {
+            const ok = xdfOnly
+              ? await handleExportDefinition('xdf', 'xdf')
+              : singleBinOnly
+                ? await exportSpecificBinDoc(dirtyBins[0])
+                : await handleSaveProject();
+            if (ok) finish(true);
+            return ok;
+          },
+          onDiscard: () => finish(true),
+          onCancel: () => finish(false),
+        });
+      });
+    },
+    [
+      dirtyBins,
+      exportSpecificBinDoc,
+      handleExportDefinition,
+      handleSaveProject,
+      hasAnyUnsavedChanges,
+      hasBin,
+      t,
+      xdf,
+      xdfDirty,
+      xdfName,
+    ],
+  );
+
+  const confirmXdfDiscard = useCallback(
+    (incomingName: string): Promise<boolean> => {
+      if (!xdfDirty || !xdf) return Promise.resolve(true);
+      return new Promise<boolean>((resolve) => {
+        const finish = (ok: boolean) => {
+          setUnsavedPrompt(null);
+          resolve(ok);
+        };
+        setUnsavedPrompt({
+          title: t('Unsaved Changes'),
+          message: t('Save your modified definition before loading "%@"?', incomingName),
+          items: [`${xdfName || 'Definition.xdf'} (XDF)`],
+          saveLabel: t('Export XDF…'),
+          ...(hasBin
+            ? {
+                secondarySaveLabel: t('Save Project…'),
+                onSecondarySave: async () => {
+                  const ok = await handleSaveProject();
+                  if (ok) finish(true);
+                  return ok;
+                },
+              }
+            : {}),
+          discardLabel: t('Discard Changes'),
+          onSave: async () => {
+            const ok = await handleExportDefinition('xdf', 'xdf');
+            if (ok) finish(true);
+            return ok;
+          },
+          onDiscard: () => finish(true),
+          onCancel: () => finish(false),
+        });
+      });
+    },
+    [handleExportDefinition, handleSaveProject, hasBin, t, xdf, xdfDirty, xdfName],
+  );
+
+  const confirmBeforeOpeningPrimaryBin = useCallback(
+    (incomingName: string): Promise<'keep' | 'discard-active' | 'cancel'> => {
+      if (!isActiveBinDirty || !activeBinDoc.id) return Promise.resolve('keep');
+      return new Promise<'keep' | 'discard-active' | 'cancel'>((resolve) => {
+        const finish = (choice: 'keep' | 'discard-active' | 'cancel') => {
+          setUnsavedPrompt(null);
+          resolve(choice);
+        };
+        setUnsavedPrompt({
+          title: t('Unsaved Changes'),
+          message: t('Save changes to "%@" before opening "%@"?', activeBinDoc.name, incomingName),
+          items: [activeBinDoc.name],
+          saveLabel: t('Export BIN…'),
+          secondarySaveLabel: t('Keep Open in Tab'),
+          onSecondarySave: async () => {
+            finish('keep');
+            return true;
+          },
+          discardLabel: t('Discard Changes'),
+          onSave: async () => {
+            const ok = await exportSpecificBinDoc(activeBinDoc);
+            if (ok) finish('keep');
+            return ok;
+          },
+          onDiscard: () => finish('discard-active'),
+          onCancel: () => finish('cancel'),
+        });
+      });
+    },
+    [activeBinDoc, exportSpecificBinDoc, isActiveBinDirty, t],
+  );
+
+  const confirmWorkspaceDiscardRef = useRef(confirmWorkspaceDiscard);
+  confirmWorkspaceDiscardRef.current = confirmWorkspaceDiscard;
+  const confirmXdfDiscardRef = useRef(confirmXdfDiscard);
+  confirmXdfDiscardRef.current = confirmXdfDiscard;
+  const confirmBeforeOpeningPrimaryBinRef = useRef(confirmBeforeOpeningPrimaryBin);
+  confirmBeforeOpeningPrimaryBinRef.current = confirmBeforeOpeningPrimaryBin;
+
+  const handleCloseBinDoc = useCallback(
+    async (doc: OpenBinDocument) => {
+      const closingLastWithDirtyXdf = openBins.length === 1 && xdfDirty && Boolean(xdf);
+      const docDirty = isBinDocDirty(doc);
+      if (docDirty || closingLastWithDirtyXdf) {
+        const items = [
+          ...(docDirty ? [doc.name] : []),
+          ...(closingLastWithDirtyXdf ? [`${xdfName || 'Definition.xdf'} (XDF)`] : []),
+        ];
+        const ok = await new Promise<boolean>((resolve) => {
+          const finish = (res: boolean) => {
+            setUnsavedPrompt(null);
+            resolve(res);
+          };
+          setUnsavedPrompt({
+            title: t('Unsaved Changes'),
+            message: t('Save changes to "%@" before closing?', doc.name),
+            items,
+            saveLabel: docDirty && !closingLastWithDirtyXdf ? t('Export BIN…') : t('Save Project…'),
+            ...(docDirty && closingLastWithDirtyXdf
+              ? {
+                  secondarySaveLabel: t('Export BIN…'),
+                  onSecondarySave: async () => {
+                    const saved = await exportSpecificBinDoc(doc);
+                    if (saved) finish(true);
+                    return saved;
+                  },
+                }
+              : {}),
+            discardLabel: t('Discard Changes'),
+            onSave: async () => {
+              const saved =
+                docDirty && !closingLastWithDirtyXdf
+                  ? await exportSpecificBinDoc(doc)
+                  : await handleSaveProject();
+              if (saved) finish(true);
+              return saved;
+            },
+            onDiscard: () => finish(true),
+            onCancel: () => finish(false),
+          });
+        });
+        if (!ok) return;
+      }
+
+      delete binHistoriesRef.current[doc.id];
+      const remaining = openBins.filter((b) => b.id !== doc.id);
+      setOpenBins(remaining);
+      if (compareBinId === doc.id) {
+        setCompareBinId(null);
+      }
+      if (remaining.length === 0) {
+        setActiveBinId(NO_BIN.id);
+        setCompareBinId(null);
+        setOpenedSnapshot(NO_BIN.bytes);
+        setUndoStack([]);
+        setRedoStack([]);
+        setImportedHistory([]);
+      } else if (activeBinId === doc.id) {
+        const nextDoc = remaining[0];
+        const restored = binHistoriesRef.current[nextDoc.id] ?? {
+          openedSnapshot: nextDoc.savedBytes.slice(),
+          undoStack: [],
+          redoStack: [],
+          importedHistory: [],
+        };
+        setActiveBinId(nextDoc.id);
+        setOpenedSnapshot(restored.openedSnapshot);
+        setUndoStack(restored.undoStack);
+        setRedoStack(restored.redoStack);
+        setImportedHistory(restored.importedHistory);
+        setChecksumProfileId(detectChecksumPlugin(nextDoc.bytes).id);
+      }
+    },
+    [
+      activeBinId,
+      compareBinId,
+      exportSpecificBinDoc,
+      handleSaveProject,
+      openBins,
+      t,
+      xdf,
+      xdfDirty,
+      xdfName,
+    ],
+  );
+
+  useEffect(() => {
+    return watchCloseRequested(() => {
+      void (async () => {
+        const ok = await confirmWorkspaceDiscardRef.current(
+          t('Save your unsaved changes before quitting MacTuner?'),
+          true,
+        );
+        if (ok) {
+          confirmNativeAppExit();
+        }
+      })();
+    });
+  }, [t]);
 
   const handlePrintReport = useCallback(() => {
     if (!requireBin()) return;
@@ -1571,9 +2000,10 @@ export default function App() {
     const outName = binName.toLowerCase().endsWith('.bin') ? binName : `${stripExt(binName)}_tuned.bin`;
     const saved = await saveFile(bin, outName);
     if (!saved) return;
+    markDocSaved(activeBinDoc.id, bin);
     setExportReviewOpen(false);
     showToast(t('Exported %@ (%lld KB)', saved, Math.round(bin.length / 1024)));
-  }, [bin, binName, showToast, t]);
+  }, [activeBinDoc.id, bin, binName, markDocSaved, showToast, t]);
 
   const handleExportIntelHex = useCallback(async () => {
     if (!requireBin()) return;
@@ -1583,8 +2013,11 @@ export default function App() {
       `${stripExt(binName || 'MacTuner')}.hex`,
       'text/plain;charset=utf-8',
     );
-    if (saved) showToast(t('Exported Intel HEX: %@', saved));
-  }, [bin, binName, requireBin, showToast, t]);
+    if (saved) {
+      markDocSaved(activeBinDoc.id, bin);
+      showToast(t('Exported Intel HEX: %@', saved));
+    }
+  }, [activeBinDoc.id, bin, binName, markDocSaved, requireBin, showToast, t]);
 
   const handleExportSRecord = useCallback(async () => {
     if (!requireBin()) return;
@@ -1594,8 +2027,11 @@ export default function App() {
       `${stripExt(binName || 'MacTuner')}.s19`,
       'text/plain;charset=utf-8',
     );
-    if (saved) showToast(t('Exported Motorola S-Record: %@', saved));
-  }, [bin, binName, requireBin, showToast, t]);
+    if (saved) {
+      markDocSaved(activeBinDoc.id, bin);
+      showToast(t('Exported Motorola S-Record: %@', saved));
+    }
+  }, [activeBinDoc.id, bin, binName, markDocSaved, requireBin, showToast, t]);
 
   const handleSplitHiLo = useCallback(async () => {
     if (!requireBin()) return;
@@ -1971,7 +2407,7 @@ export default function App() {
               <span className="truncate text-[12px] font-semibold tracking-[-0.01em] text-white max-w-[130px] xl:max-w-[160px]">
                 {hasBin ? binName : 'MacTuner'}
               </span>
-              {undoStack.length > 0 && (
+              {(isActiveBinDirty || xdfDirty) && (
                 <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-medium text-amber-300 shrink-0">
                   {t('edited')}
                 </span>
@@ -2198,6 +2634,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 setXdf(autoAlignBanner.result.alignedDefinition);
+                setXdfDirty(true);
                 setAutoAlignBanner(null);
                 showToast(t('Applied Auto-Align shift to %lld map(s)', autoAlignBanner.shiftedCount));
               }}
@@ -2338,6 +2775,7 @@ export default function App() {
               {openBins.map((doc) => {
                 const isL = doc.id === activeBinId;
                 const isR = doc.id === compareBinId;
+                const docDirty = isBinDocDirty(doc);
                 return (
                   <div
                     key={doc.id}
@@ -2352,12 +2790,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveBinId(doc.id);
-                        setOpenedSnapshot(doc.bytes.slice());
-                        setUndoStack([]);
-                        setImportedHistory([]);
-                        setRedoStack([]);
-                        setChecksumProfileId(detectChecksumPlugin(doc.bytes).id);
+                        if (doc.id !== activeBinId) switchActiveBinDoc(doc);
                       }}
                       title={t('Click to activate as Left (L) BIN')}
                       className="flex items-center gap-1 cursor-pointer"
@@ -2369,6 +2802,12 @@ export default function App() {
                         <span className="rounded bg-amber-500 px-1 text-[9px] font-bold text-black">R</span>
                       )}
                       <span className="max-w-[140px] truncate">{doc.name}</span>
+                      {docDirty && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.85)]"
+                          title={t('edited')}
+                        />
+                      )}
                     </button>
                     {!isL && (
                       <button
@@ -2380,28 +2819,14 @@ export default function App() {
                         {isR ? 'R✓' : 'R'}
                       </button>
                     )}
-                    {openBins.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenBins((prev) => {
-                            const next = prev.filter((b) => b.id !== doc.id);
-                            if (activeBinId === doc.id && next[0]) {
-                              setActiveBinId(next[0].id);
-                              setOpenedSnapshot(next[0].bytes.slice());
-                            }
-                            if (compareBinId === doc.id) {
-                              setCompareBinId(null);
-                            }
-                            return next;
-                          });
-                        }}
-                        title={t('Close from Workspace')}
-                        className="ml-0.5 text-zinc-500 hover:text-rose-400 cursor-pointer"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleCloseBinDoc(doc)}
+                      title={t('Close from Workspace')}
+                      className="ml-0.5 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
                   </div>
                 );
               })}
@@ -2692,24 +3117,22 @@ export default function App() {
                     onJumpToHex={handleJumpToHex}
                     onAddExtraBin={(name, bytes) => {
                       const id = `bin-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-                      setOpenBins((prev) => [...prev, { id, name, bytes }]);
+                      setOpenBins((prev) => [...prev, makeBinDoc(id, name, bytes)]);
                       showToast(t('Added %@ to open BINs', name));
                     }}
                     onOpenPairInHex={(baseBytes, cmpBytes, addr, bName, cName) => {
                       const bId = `pair-l-${Date.now()}`;
                       const cId = `pair-r-${Date.now()}`;
-                      setOpenBins((prev) => [
-                        ...prev,
-                        { id: bId, name: bName, bytes: baseBytes },
-                        { id: cId, name: cName, bytes: cmpBytes },
-                      ]);
-                      setActiveBinId(bId);
+                      const bDoc = makeBinDoc(bId, bName, baseBytes);
+                      const cDoc = makeBinDoc(cId, cName, cmpBytes);
+                      setOpenBins((prev) => [...prev, bDoc, cDoc]);
                       setCompareBinId(cId);
-                      setOpenedSnapshot(baseBytes.slice());
-                      setUndoStack([]);
-                      setImportedHistory([]);
-                      setRedoStack([]);
-                      setChecksumProfileId(detectChecksumPlugin(baseBytes).id);
+                      switchActiveBinDoc(bDoc, {
+                        openedSnapshot: baseBytes.slice(),
+                        undoStack: [],
+                        redoStack: [],
+                        importedHistory: [],
+                      });
                       handleJumpToHex(addr);
                     }}
                     onPortTune={() => setSection('discovery')}
@@ -2758,17 +3181,21 @@ export default function App() {
                     onSaveSnapshot={handleSaveSnapshot}
                     onLoadReferenceXdf={(entry) => {
                       if (entry.xdfXml) {
-                        const parsed = importDefinition(`${entry.name}.xdf`, entry.xdfXml);
-                        setXdf(parsed);
-                        setXdfName(`${entry.name}.xdf`);
-                        setSelectedItemId(parsed.items[0]?.id ?? null);
-                        showToast(t('Loaded reference XDF: %@', entry.xdfTitle));
+                        void (async () => {
+                          if (!(await confirmXdfDiscardRef.current(`${entry.name}.xdf`))) return;
+                          const parsed = importDefinition(`${entry.name}.xdf`, entry.xdfXml!);
+                          setXdf(parsed);
+                          setXdfDirty(false);
+                          setXdfName(`${entry.name}.xdf`);
+                          setSelectedItemId(parsed.items[0]?.id ?? null);
+                          showToast(t('Loaded reference XDF: %@', entry.xdfTitle));
+                        })();
                       }
                     }}
                     onCompareReferenceBin={(entry) => {
                       if (entry.bytes) {
                         const id = `ref-${Date.now()}`;
-                        setOpenBins((prev) => [...prev, { id, name: entry.name, bytes: entry.bytes! }]);
+                        setOpenBins((prev) => [...prev, makeBinDoc(id, entry.name, entry.bytes!)]);
                         setCompareBinId(id);
                         showToast(t('Comparing against reference: %@', entry.name));
                       }
@@ -2814,7 +3241,7 @@ export default function App() {
                       setOpenBins((prev) =>
                         prev.some((b) => b.id === id)
                           ? prev
-                          : [...prev, { id, name: `Snapshot: ${snap.name}`, bytes: snap.bytes }],
+                          : [...prev, makeBinDoc(id, `Snapshot: ${snap.name}`, snap.bytes)],
                       );
                       setCompareBinId(id);
                       showToast(t('Comparing against snapshot: %@', snap.name));
@@ -2837,6 +3264,7 @@ export default function App() {
                       }
                     }}
                     onAutoFixDiagnostic={handleAutoFixDiagnostic}
+                    onMarkBinSaved={(savedBytes) => markDocSaved(activeBinDoc.id, savedBytes)}
                   />
                 </div>
               </main>
@@ -2907,13 +3335,8 @@ export default function App() {
                 activeBinId={activeBinId}
                 onSelectOpenBin={(id) => {
                   const found = openBins.find((b) => b.id === id);
-                  if (found) {
-                    setActiveBinId(found.id);
-                    setOpenedSnapshot(found.bytes.slice());
-                    setUndoStack([]);
-                    setImportedHistory([]);
-                    setRedoStack([]);
-                    setChecksumProfileId(detectChecksumPlugin(found.bytes).id);
+                  if (found && found.id !== activeBinId) {
+                    switchActiveBinDoc(found);
                   }
                 }}
               />
@@ -3249,6 +3672,8 @@ export default function App() {
         onCheckNow={() => void runUpdateCheck()}
         onClose={() => setUpdateModalOpen(false)}
       />
+
+      <UnsavedChangesModal prompt={unsavedPrompt} />
     </div>
     </I18nProvider>
   );

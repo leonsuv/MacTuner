@@ -1,17 +1,39 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
-use tauri::{Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 mod open;
 mod save;
 
+#[derive(Default)]
+struct UnsavedState {
+    dirty: AtomicBool,
+    allow_exit: AtomicBool,
+}
+
+#[tauri::command]
+fn set_unsaved_changes(state: State<'_, UnsavedState>, dirty: bool) {
+    state.dirty.store(dirty, Ordering::SeqCst);
+    if !dirty {
+        state.allow_exit.store(false, Ordering::SeqCst);
+    }
+}
+
+#[tauri::command]
+fn confirm_app_exit(app: AppHandle, state: State<'_, UnsavedState>) {
+    state.allow_exit.store(true, Ordering::SeqCst);
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .manage(save::OutputFolder::default())
         .manage(open::OpenFiles::default())
+        .manage(UnsavedState::default())
         .invoke_handler(tauri::generate_handler![
             save::save_file,
             save::pick_output_folder,
@@ -19,7 +41,9 @@ pub fn run() {
             open::pick_files,
             open::read_file,
             open::recent_files,
-            open::show_demo_at_startup
+            open::show_demo_at_startup,
+            set_unsaved_changes,
+            confirm_app_exit
         ])
         .setup(|app| {
             let check_updates = MenuItemBuilder::with_id("check-updates", "Check for Updates…").build(app)?;
@@ -28,6 +52,9 @@ pub fn run() {
                 CheckMenuItemBuilder::with_id("toggle-demo-at-startup", "Load Demo at Startup")
                     .checked(true)
                     .build(app)?;
+            let quit_item = MenuItemBuilder::with_id("app-quit", "Quit MacTuner")
+                .accelerator("CmdOrCtrl+Q")
+                .build(app)?;
             let app_menu = SubmenuBuilder::new(app, "MacTuner")
                 .about(None)
                 .separator()
@@ -42,7 +69,7 @@ pub fn run() {
                 .hide_others()
                 .show_all()
                 .separator()
-                .quit()
+                .item(&quit_item)
                 .build()?;
 
             let open_file = MenuItemBuilder::with_id("open-file", "Open BIN / XDF / A2L / OLS / Project…")
@@ -174,15 +201,48 @@ pub fn run() {
             });
             open::load_recent(app.handle());
             app.on_menu_event(|app_handle, event| {
-                if event.id().as_ref() == open::CLEAR_RECENT {
+                let id = event.id().as_ref();
+                if id == open::CLEAR_RECENT {
                     open::clear_recent(app_handle);
                     return;
                 }
-                let _ = app_handle.emit("mactuner-menu", event.id().as_ref());
+                if id == "app-quit" {
+                    let state = app_handle.state::<UnsavedState>();
+                    if state.dirty.load(Ordering::SeqCst) && !state.allow_exit.load(Ordering::SeqCst) {
+                        let _ = app_handle.emit("mactuner-close-requested", ());
+                    } else {
+                        app_handle.exit(0);
+                    }
+                    return;
+                }
+                let _ = app_handle.emit("mactuner-menu", id);
             });
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running MacTuner");
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let app_handle = window.app_handle();
+                let state = app_handle.state::<UnsavedState>();
+                if state.dirty.load(Ordering::SeqCst) && !state.allow_exit.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = app_handle.emit("mactuner-close-requested", ());
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building MacTuner");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::ExitRequested { api, code, .. } = event {
+            let state = app_handle.state::<UnsavedState>();
+            if code.is_none()
+                && state.dirty.load(Ordering::SeqCst)
+                && !state.allow_exit.load(Ordering::SeqCst)
+            {
+                api.prevent_exit();
+                let _ = app_handle.emit("mactuner-close-requested", ());
+            }
+        }
+    });
 }

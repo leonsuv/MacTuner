@@ -71,3 +71,27 @@ export function saveLoadDemoAtStartup(enabled: boolean): void {
 export function showDemoAtStartupInMenu(enabled: boolean): void {
   void tauri()?.core?.invoke('show_demo_at_startup', { enabled }).catch(() => {});
 }
+
+/** Syncs whether the workspace has unsaved edits so native Close/Quit intercepts before losing work. */
+export function setNativeUnsavedChanges(dirty: boolean): void {
+  void tauri()?.core?.invoke('set_unsaved_changes', { dirty }).catch(() => {});
+}
+
+/** Explicitly exits the native desktop app after the user saved or discarded unsaved changes. */
+export function confirmNativeAppExit(): void {
+  void tauri()?.core?.invoke('confirm_app_exit').catch(() => {});
+}
+
+/** Subscribes to native window close / app quit interception when unsaved changes exist. */
+export function watchCloseRequested(onRequested: () => void): () => void {
+  const api = tauri();
+  if (!api?.event?.listen) return () => {};
+  let active = true;
+  const unlisten = api.event.listen<void>('mactuner-close-requested', () => {
+    if (active) onRequested();
+  });
+  return () => {
+    active = false;
+    void unlisten.then((fn) => fn());
+  };
+}
