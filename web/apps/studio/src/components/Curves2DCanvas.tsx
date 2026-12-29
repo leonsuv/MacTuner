@@ -20,6 +20,9 @@ export interface Curves2DCanvasProps {
   xLabels: string[];
   yLabels: string[];
   xValues?: number[];
+  /** Unit names of the X and Y axes, drawn as axis titles when present. */
+  xUnits?: string;
+  yUnits?: string;
   units?: string;
   decimals?: number;
   selectedKeys: Set<string>;
@@ -101,6 +104,8 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
   compareValues = null,
   xLabels,
   yLabels,
+  xUnits = '',
+  yUnits = '',
   units = '',
   decimals = 1,
   selectedKeys,
@@ -287,6 +292,7 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
     const isCurves = mode === 'curves';
     const axisLen = isCurves ? cols : rows;
     const axisLabels = isCurves ? xLabels : yLabels;
+    const axisTitle = isCurves ? xUnits : yUnits;
 
     if (rows === 0 || cols === 0 || activeIndices.length === 0) {
       ctx.fillStyle = 'rgba(161, 161, 170, 0.6)';
@@ -298,8 +304,8 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
 
     const padL = 52;
     const padR = 16;
-    const padT = 16;
-    const padB = 26;
+    const padT = units ? 24 : 16;
+    const padB = axisTitle ? 40 : 26;
     const plotW = Math.max(20, W - padL - padR);
     const plotH = Math.max(20, H - padT - padB);
 
@@ -359,6 +365,20 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
 
       ctx.fillStyle = 'rgba(161, 161, 170, 0.72)';
       ctx.fillText(axisLabels[idx] ?? String(idx), px, padT + plotH + 7);
+    }
+
+    // Axis titles: horizontal axis unit below the ticks, value unit above the scale
+    if (axisTitle) {
+      ctx.fillStyle = 'rgba(212, 212, 216, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(axisTitle, padL + plotW / 2, padT + plotH + 22);
+    }
+    if (units) {
+      ctx.fillStyle = 'rgba(212, 212, 216, 0.85)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(units, 8, 5);
     }
 
     // Plot border axes
@@ -597,6 +617,9 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
     showCompare,
     xLabels,
     yLabels,
+    xUnits,
+    yUnits,
+    units,
     decimals,
     mode,
     activeIndices,
@@ -872,6 +895,7 @@ export const Curves2DCanvas: React.FC<Curves2DCanvasProps> = ({
       <div className="flex items-center gap-1.5 px-3 py-1.5 border-t border-white/[0.065] bg-[#121317] overflow-x-auto">
         <span className="text-[10px] uppercase tracking-wider text-zinc-500 shrink-0 mr-1">
           {isCurves ? t('Rows') : t('Cols')}
+          {(isCurves ? yUnits : xUnits) ? ` (${isCurves ? yUnits : xUnits})` : ''}
         </span>
         {activeIndices.slice(0, 12).map((idx, pos) => {
           const color = SERIES_COLORS[pos % SERIES_COLORS.length];
