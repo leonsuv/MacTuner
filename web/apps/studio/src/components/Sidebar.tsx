@@ -37,6 +37,7 @@ import {
   type TranslationMode,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
+import { useResizableWidth } from '../lib/useResizableWidth';
 
 export type WorkbenchMode = 'hex' | 'map';
 export type SidebarTab = 'maps' | 'diffs' | 'detected' | 'markers';
@@ -211,6 +212,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onIgnoreCandidate,
 }) => {
   const { t } = useI18n();
+  const panel = useResizableWidth({
+    storageKey: 'mactuner.sidebarWidth',
+    defaultWidth: 256,
+    minWidth: 200,
+    maxWidth: 640,
+    edge: 'right',
+  });
   const [internalTab, setInternalTab] = useState<SidebarTab>('maps');
   const [search, setSearch] = useState('');
   const [internalScope, setInternalScope] = useState<SidebarMapScope>('all');
@@ -371,7 +379,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="w-64 shrink-0 h-full flex flex-col bg-[#121317] border-r border-white/[0.065] select-none">
+    <aside
+      style={{ width: panel.width }}
+      className="relative shrink-0 h-full flex flex-col bg-[#121317] border-r border-white/[0.065] select-none"
+    >
+      {/* Drag Resize Handle */}
+      <div
+        {...panel.handleProps}
+        role="separator"
+        aria-orientation="vertical"
+        title={t('Drag to resize panel. Double-click to reset.')}
+        className={`absolute inset-y-0 -right-[3px] z-20 w-1.5 cursor-col-resize transition-colors ${
+          panel.dragging ? 'bg-[#0a84ff]/60' : 'bg-transparent hover:bg-[#0a84ff]/40'
+        }`}
+      />
       {/* Top macOS Segmented Mode Toggle */}
       <div className="p-2.5 border-b border-white/[0.065]">
         <div className="grid grid-cols-2 p-0.5 rounded-lg bg-white/[0.05]">
