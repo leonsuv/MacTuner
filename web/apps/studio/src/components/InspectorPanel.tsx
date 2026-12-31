@@ -54,6 +54,7 @@ import {
   verifyChecksums,
 } from '@mactuner/core';
 import { useI18n } from '../lib/i18n';
+import { useResizableWidth } from '../lib/useResizableWidth';
 
 export type UnitSystem = 'original' | 'metric' | 'imperial';
 export type TranslationMode = 'original' | 'en' | 'de';
@@ -357,6 +358,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onSelectOpenBin,
 }) => {
   const { t } = useI18n();
+  const panel = useResizableWidth({
+    storageKey: 'mactuner.inspectorWidth',
+    defaultWidth: 288,
+    minWidth: 240,
+    maxWidth: 640,
+    edge: 'left',
+  });
   const [activeTab, setActiveTab] = useState<InspectorTab>('notes');
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const [internalLockedIds, setInternalLockedIds] = useState<Set<number>>(() => new Set());
@@ -764,7 +772,20 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   }
 
   return (
-    <aside className="w-72 shrink-0 h-full bg-[#121317] border-l border-white/[0.065] flex flex-col text-zinc-100 overflow-hidden">
+    <aside
+      style={{ width: panel.width }}
+      className="relative shrink-0 h-full bg-[#121317] border-l border-white/[0.065] flex flex-col text-zinc-100 overflow-hidden"
+    >
+      {/* Drag Resize Handle */}
+      <div
+        {...panel.handleProps}
+        role="separator"
+        aria-orientation="vertical"
+        title={t('Drag to resize panel. Double-click to reset.')}
+        className={`absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize transition-colors ${
+          panel.dragging ? 'bg-[#0a84ff]/60' : 'bg-transparent hover:bg-[#0a84ff]/40'
+        }`}
+      />
       {/* Top Tab Strip + Collapse */}
       <div className="shrink-0 flex items-center gap-1 px-2 py-2 border-b border-white/[0.065] bg-[#15161b]">
         <div className="flex-1 grid grid-cols-4 gap-0.5 rounded-lg bg-white/[0.045] p-0.5">
