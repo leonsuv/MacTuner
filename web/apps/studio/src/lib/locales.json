@@ -1845,7 +1845,8 @@
       "Save your modified definition before loading \"%@\"?": "Запазване на променената дефиниция преди зареждане на „%@“?",
       "Save changes to \"%@\" before opening \"%@\"?": "Запазване на промените в „%@“ преди отваряне на „%@“?",
       "Save changes to \"%@\" before closing?": "Запазване на промените в „%@“ преди затваряне?",
-      "Save your unsaved changes before quitting MacTuner?": "Запазване на промените преди изход от MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Запазване на промените преди изход от MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Плъзнете за промяна на размера на панела. Щракнете двукратно за нулиране."
     }
   },
   "cs": {
@@ -3694,7 +3695,8 @@
       "Save your modified definition before loading \"%@\"?": "Uložit upravenou definici před načtením „%@“?",
       "Save changes to \"%@\" before opening \"%@\"?": "Uložit změny v „%@“ před otevřením „%@“?",
       "Save changes to \"%@\" before closing?": "Uložit změny v „%@“ před zavřením?",
-      "Save your unsaved changes before quitting MacTuner?": "Uložit neuložené změny před ukončením MacTuneru?"
+      "Save your unsaved changes before quitting MacTuner?": "Uložit neuložené změny před ukončením MacTuneru?",
+      "Drag to resize panel. Double-click to reset.": "Tažením změníte velikost panelu. Dvojklikem obnovíte výchozí šířku."
     }
   },
   "de": {
@@ -5543,7 +5545,8 @@
       "Save your modified definition before loading \"%@\"?": "Geänderte Definition vor dem Laden von „%@“ speichern?",
       "Save changes to \"%@\" before opening \"%@\"?": "Änderungen an „%@“ vor dem Öffnen von „%@“ speichern?",
       "Save changes to \"%@\" before closing?": "Änderungen an „%@“ vor dem Schließen speichern?",
-      "Save your unsaved changes before quitting MacTuner?": "Ungespeicherte Änderungen vor dem Beenden von MacTuner speichern?"
+      "Save your unsaved changes before quitting MacTuner?": "Ungespeicherte Änderungen vor dem Beenden von MacTuner speichern?",
+      "Drag to resize panel. Double-click to reset.": "Ziehen, um die Seitenleiste anzupassen. Doppelklick zum Zurücksetzen."
     }
   },
   "el": {
@@ -7392,7 +7395,8 @@
       "Save your modified definition before loading \"%@\"?": "Αποθήκευση του τροποποιημένου ορισμού πριν από τη φόρτωση του «%@»; ",
       "Save changes to \"%@\" before opening \"%@\"?": "Αποθήκευση αλλαγών στο «%@» πριν από το άνοιγμα του «%@»; ",
       "Save changes to \"%@\" before closing?": "Αποθήκευση αλλαγών στο «%@» πριν από το κλείσιμο;",
-      "Save your unsaved changes before quitting MacTuner?": "Αποθήκευση των μη αποθηκευμένων αλλαγών πριν από την έξοδο από το MacTuner;"
+      "Save your unsaved changes before quitting MacTuner?": "Αποθήκευση των μη αποθηκευμένων αλλαγών πριν από την έξοδο από το MacTuner;",
+      "Drag to resize panel. Double-click to reset.": "Σύρετε για αλλαγή μεγέθους πίνακα. Διπλό κλικ για επαναφορά."
     }
   },
   "en": {
@@ -9296,7 +9300,8 @@
       "Save your modified definition before loading \"%@\"?": "Save your modified definition before loading \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Save changes to \"%@\" before opening \"%@\"?",
       "Save changes to \"%@\" before closing?": "Save changes to \"%@\" before closing?",
-      "Save your unsaved changes before quitting MacTuner?": "Save your unsaved changes before quitting MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Save your unsaved changes before quitting MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Drag to resize panel. Double-click to reset."
     }
   },
   "es": {
@@ -11145,7 +11150,8 @@
       "Save your modified definition before loading \"%@\"?": "¿Guardar la definición modificada antes de cargar \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "¿Guardar los cambios en \"%@\" antes de abrir \"%@\"?",
       "Save changes to \"%@\" before closing?": "¿Guardar los cambios en \"%@\" antes de cerrar?",
-      "Save your unsaved changes before quitting MacTuner?": "¿Guardar los cambios no guardados antes de salir de MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "¿Guardar los cambios no guardados antes de salir de MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Arrastra para cambiar el tamaño del panel. Haz doble clic para restablecer."
     }
   },
   "fr": {
@@ -12994,7 +13000,8 @@
       "Save your modified definition before loading \"%@\"?": "Enregistrer la définition modifiée avant de charger « %@ » ?",
       "Save changes to \"%@\" before opening \"%@\"?": "Enregistrer les modifications de « %@ » avant d’ouvrir « %@ » ?",
       "Save changes to \"%@\" before closing?": "Enregistrer les modifications de « %@ » avant de fermer ?",
-      "Save your unsaved changes before quitting MacTuner?": "Enregistrer vos modifications avant de quitter MacTuner ?"
+      "Save your unsaved changes before quitting MacTuner?": "Enregistrer vos modifications avant de quitter MacTuner ?",
+      "Drag to resize panel. Double-click to reset.": "Glisser pour redimensionner le panneau. Double-cliquer pour réinitialiser."
     }
   },
   "hr": {
@@ -14843,7 +14850,8 @@
       "Save your modified definition before loading \"%@\"?": "Spremiti izmijenjenu definiciju prije učitavanja \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Spremiti promjene u \"%@\" prije otvaranja \"%@\"?",
       "Save changes to \"%@\" before closing?": "Spremiti promjene u \"%@\" prije zatvaranja?",
-      "Save your unsaved changes before quitting MacTuner?": "Spremiti nespremljene promjene prije izlaska iz MacTunera?"
+      "Save your unsaved changes before quitting MacTuner?": "Spremiti nespremljene promjene prije izlaska iz MacTunera?",
+      "Drag to resize panel. Double-click to reset.": "Povucite za promjenu veličine ploče. Dvoklik za vraćanje na zadano."
     }
   },
   "hu": {
@@ -16692,7 +16700,8 @@
       "Save your modified definition before loading \"%@\"?": "Menti a módosított definíciót a(z) „%@” betöltése előtt?",
       "Save changes to \"%@\" before opening \"%@\"?": "Menti a(z) „%@” módosításait a(z) „%@” megnyitása előtt?",
       "Save changes to \"%@\" before closing?": "Menti a(z) „%@” módosításait bezárás előtt?",
-      "Save your unsaved changes before quitting MacTuner?": "Menti a nem mentett módosításokat a MacTuner bezárása előtt?"
+      "Save your unsaved changes before quitting MacTuner?": "Menti a nem mentett módosításokat a MacTuner bezárása előtt?",
+      "Drag to resize panel. Double-click to reset.": "Húzza a panel átméretezéséhez. Dupla kattintás a visszaállításhoz."
     }
   },
   "it": {
@@ -18541,7 +18550,8 @@
       "Save your modified definition before loading \"%@\"?": "Salvare la definizione modificata prima di caricare \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Salvare le modifiche a \"%@\" prima di aprire \"%@\"?",
       "Save changes to \"%@\" before closing?": "Salvare le modifiche a \"%@\" prima di chiudere?",
-      "Save your unsaved changes before quitting MacTuner?": "Salvare le modifiche non salvate prima di uscire da MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Salvare le modifiche non salvate prima di uscire da MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Trascina per ridimensionare il pannello. Doppio clic per ripristinare."
     }
   },
   "ja": {
@@ -20390,7 +20400,8 @@
       "Save your modified definition before loading \"%@\"?": "「%@」を読み込む前に変更された定義を保存しますか？",
       "Save changes to \"%@\" before opening \"%@\"?": "「%2$@」を開く前に「%1$@」への変更を保存しますか？",
       "Save changes to \"%@\" before closing?": "閉じる前に「%@」への変更を保存しますか？",
-      "Save your unsaved changes before quitting MacTuner?": "MacTuner を終了する前に未保存の変更を保存しますか？"
+      "Save your unsaved changes before quitting MacTuner?": "MacTuner を終了する前に未保存の変更を保存しますか？",
+      "Drag to resize panel. Double-click to reset.": "ドラッグしてパネル幅を変更（ダブルクリックでリセット）"
     }
   },
   "ko": {
@@ -22239,7 +22250,8 @@
       "Save your modified definition before loading \"%@\"?": "\"%@\" 파일을 불러오기 전에 수정된 정의를 저장하시겠습니까?",
       "Save changes to \"%@\" before opening \"%@\"?": "\"%2$@\" 파일을 열기 전에 \"%1$@\"의 변경 사항을 저장하시겠습니까?",
       "Save changes to \"%@\" before closing?": "닫기 전에 \"%@\"의 변경 사항을 저장하시겠습니까?",
-      "Save your unsaved changes before quitting MacTuner?": "MacTuner를 종료하기 전에 저장되지 않은 변경 사항을 저장하시겠습니까?"
+      "Save your unsaved changes before quitting MacTuner?": "MacTuner를 종료하기 전에 저장되지 않은 변경 사항을 저장하시겠습니까?",
+      "Drag to resize panel. Double-click to reset.": "드래그하여 패널 크기 조절 (더블 클릭하여 초기화)"
     }
   },
   "nl": {
@@ -24088,7 +24100,8 @@
       "Save your modified definition before loading \"%@\"?": "Gewijzigde definitie opslaan vóór het laden van \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Wijzigingen in \"%@\" opslaan vóór het openen van \"%@\"?",
       "Save changes to \"%@\" before closing?": "Wijzigingen in \"%@\" opslaan vóór het sluiten?",
-      "Save your unsaved changes before quitting MacTuner?": "Niet-opgeslagen wijzigingen opslaan vóór het afsluiten van MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Niet-opgeslagen wijzigingen opslaan vóór het afsluiten van MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Sleep om het paneel te vergroten of verkleinen. Dubbelklik om te herstellen."
     }
   },
   "pl": {
@@ -25937,7 +25950,8 @@
       "Save your modified definition before loading \"%@\"?": "Zapisać zmodyfikowaną definicję przed wczytaniem „%@”?",
       "Save changes to \"%@\" before opening \"%@\"?": "Zapisać zmiany w „%@” przed otwarciem „%@”?",
       "Save changes to \"%@\" before closing?": "Zapisać zmiany w „%@” przed zamknięciem?",
-      "Save your unsaved changes before quitting MacTuner?": "Zapisać niezapisane zmiany przed zamknięciem MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Zapisać niezapisane zmiany przed zamknięciem MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Przeciągnij, aby zmienić rozmiar panelu. Kliknij dwukrotnie, aby zresetować."
     }
   },
   "pt": {
@@ -27786,7 +27800,8 @@
       "Save your modified definition before loading \"%@\"?": "Salvar a definição modificada antes de carregar \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Salvar alterações em \"%@\" antes de abrir \"%@\"?",
       "Save changes to \"%@\" before closing?": "Salvar alterações em \"%@\" antes de fechar?",
-      "Save your unsaved changes before quitting MacTuner?": "Salvar alterações não salvas antes de sair do MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Salvar alterações não salvas antes de sair do MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Arraste para redimensionar o painel. Clique duas vezes para redefinir."
     }
   },
   "ro": {
@@ -29635,7 +29650,8 @@
       "Save your modified definition before loading \"%@\"?": "Salvați definiția modificată înainte de a încărca „%@”?",
       "Save changes to \"%@\" before opening \"%@\"?": "Salvați modificările din „%@” înainte de a deschide „%@”?",
       "Save changes to \"%@\" before closing?": "Salvați modificările din „%@” înainte de închidere?",
-      "Save your unsaved changes before quitting MacTuner?": "Salvați modificările nesalvate înainte de a închide MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Salvați modificările nesalvate înainte de a închide MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Trageți pentru a redimensiona panoul. Dublu-clic pentru resetare."
     }
   },
   "ru": {
@@ -31484,7 +31500,8 @@
       "Save your modified definition before loading \"%@\"?": "Сохранить изменённое описание перед загрузкой «%@»?",
       "Save changes to \"%@\" before opening \"%@\"?": "Сохранить изменения в «%@» перед открытием «%@»?",
       "Save changes to \"%@\" before closing?": "Сохранить изменения в «%@» перед закрытием?",
-      "Save your unsaved changes before quitting MacTuner?": "Сохранить несохранённые изменения перед выходом из MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Сохранить несохранённые изменения перед выходом из MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Потяните, чтобы изменить размер панели. Двойной щелчок для сброса."
     }
   },
   "sl": {
@@ -33333,7 +33350,8 @@
       "Save your modified definition before loading \"%@\"?": "Shranim spremenjeno definicijo pred nalaganjem »%@«?",
       "Save changes to \"%@\" before opening \"%@\"?": "Shranim spremembe v »%@« pred odpiranjem »%@«?",
       "Save changes to \"%@\" before closing?": "Shranim spremembe v »%@« pred zapiranjem?",
-      "Save your unsaved changes before quitting MacTuner?": "Shranim neshranjene spremembe pred izhodom iz MacTunerja?"
+      "Save your unsaved changes before quitting MacTuner?": "Shranim neshranjene spremembe pred izhodom iz MacTunerja?",
+      "Drag to resize panel. Double-click to reset.": "Povlecite za spremembo velikosti plošče. Dvokliknite za ponastavitev."
     }
   },
   "sq": {
@@ -35182,7 +35200,8 @@
       "Save your modified definition before loading \"%@\"?": "Të ruhet përkufizimi i ndryshuar para ngarkimit të \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Të ruhen ndryshimet te \"%@\" para hapjes së \"%@\"?",
       "Save changes to \"%@\" before closing?": "Të ruhen ndryshimet te \"%@\" para mbylljes?",
-      "Save your unsaved changes before quitting MacTuner?": "Të ruhen ndryshimet e paruajtura para daljes nga MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Të ruhen ndryshimet e paruajtura para daljes nga MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Tërhiqni për të ndryshuar madhësinë e panelit. Klikoni dy herë për ta rivendosur."
     }
   },
   "sr": {
@@ -37031,7 +37050,8 @@
       "Save your modified definition before loading \"%@\"?": "Sačuvati izmenjenu definiciju pre učitavanja \"%@\"?",
       "Save changes to \"%@\" before opening \"%@\"?": "Sačuvati izmene u \"%@\" pre otvaranja \"%@\"?",
       "Save changes to \"%@\" before closing?": "Sačuvati izmene u \"%@\" pre zatvaranja?",
-      "Save your unsaved changes before quitting MacTuner?": "Sačuvati nesačuvane izmene pre izlaska iz MacTunera?"
+      "Save your unsaved changes before quitting MacTuner?": "Sačuvati nesačuvane izmene pre izlaska iz MacTunera?",
+      "Drag to resize panel. Double-click to reset.": "Prevucite za promenu veličine panela. Dvoklik za vraćanje na podrazumevano."
     }
   },
   "sv": {
@@ -38880,7 +38900,8 @@
       "Save your modified definition before loading \"%@\"?": "Spara ändrad definition innan \"%@\" läses in?",
       "Save changes to \"%@\" before opening \"%@\"?": "Spara ändringar i \"%@\" innan \"%@\" öppnas?",
       "Save changes to \"%@\" before closing?": "Spara ändringar i \"%@\" innan stängning?",
-      "Save your unsaved changes before quitting MacTuner?": "Spara osparade ändringar innan MacTuner avslutas?"
+      "Save your unsaved changes before quitting MacTuner?": "Spara osparade ändringar innan MacTuner avslutas?",
+      "Drag to resize panel. Double-click to reset.": "Dra för att ändra panelens storlek. Dubbelklicka för att återställa."
     }
   },
   "tr": {
@@ -40729,7 +40750,8 @@
       "Save your modified definition before loading \"%@\"?": "\"%@\" yüklenmeden önce değiştirilmiş tanım kaydedilsin mi?",
       "Save changes to \"%@\" before opening \"%@\"?": "\"%2$@\" açılmadan önce \"%1$@\" üzerindeki değişiklikler kaydedilsin mi?",
       "Save changes to \"%@\" before closing?": "Kapatmadan önce \"%@\" üzerindeki değişiklikler kaydedilsin mi?",
-      "Save your unsaved changes before quitting MacTuner?": "MacTuner’dan çıkmadan önce kaydedilmemiş değişiklikler kaydedilsin mi?"
+      "Save your unsaved changes before quitting MacTuner?": "MacTuner’dan çıkmadan önce kaydedilmemiş değişiklikler kaydedilsin mi?",
+      "Drag to resize panel. Double-click to reset.": "Paneli yeniden boyutlandırmak için sürükleyin. Sıfırlamak için çift tıklayın."
     }
   },
   "uk": {
@@ -42578,7 +42600,8 @@
       "Save your modified definition before loading \"%@\"?": "Зберегти змінений опис перед завантаженням «%@»?",
       "Save changes to \"%@\" before opening \"%@\"?": "Зберегти зміни у «%@» перед відкриттям «%@»?",
       "Save changes to \"%@\" before closing?": "Зберегти зміни у «%@» перед закриттям?",
-      "Save your unsaved changes before quitting MacTuner?": "Зберегти незбережені зміни перед виходом із MacTuner?"
+      "Save your unsaved changes before quitting MacTuner?": "Зберегти незбережені зміни перед виходом із MacTuner?",
+      "Drag to resize panel. Double-click to reset.": "Потягніть, щоб змінити розмір панелі. Подвійне клацання для скидання."
     }
   },
   "zh-Hans": {
@@ -44427,7 +44450,8 @@
       "Save your modified definition before loading \"%@\"?": "加载“%@”前是否保存已修改的定义文件？",
       "Save changes to \"%@\" before opening \"%@\"?": "打开“%2$@”前是否保存对“%1$@”的更改？",
       "Save changes to \"%@\" before closing?": "关闭前是否保存对“%@”的更改？",
-      "Save your unsaved changes before quitting MacTuner?": "退出 MacTuner 前是否保存未保存的更改？"
+      "Save your unsaved changes before quitting MacTuner?": "退出 MacTuner 前是否保存未保存的更改？",
+      "Drag to resize panel. Double-click to reset.": "拖动以调整面板大小。双击恢复默认宽度。"
     }
   },
   "zh-Hant": {
@@ -46276,7 +46300,8 @@
       "Save your modified definition before loading \"%@\"?": "載入「%@」前是否要儲存已修改的定義檔？",
       "Save changes to \"%@\" before opening \"%@\"?": "開啟「%2$@」前是否要儲存對「%1$@」的變更？",
       "Save changes to \"%@\" before closing?": "關閉前是否要儲存對「%@」的變更？",
-      "Save your unsaved changes before quitting MacTuner?": "結束 MacTuner 前是否要儲存未儲存的變更？"
+      "Save your unsaved changes before quitting MacTuner?": "結束 MacTuner 前是否要儲存未儲存的變更？",
+      "Drag to resize panel. Double-click to reset.": "拖曳以調整面板大小。連按兩下恢復預設寬度。"
     }
   }
 }

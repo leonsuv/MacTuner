@@ -816,7 +816,12 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
     if (units) {
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(units, zAxisTop.sx - 6, zAxisTop.sy - 8);
+      const uWidth = ctx.measureText(units).width + 4;
+      ctx.fillText(
+        units,
+        Math.min(Math.max(zAxisTop.sx - 6, uWidth), W - 4),
+        Math.min(Math.max(zAxisTop.sy - 8, 14), H - 4),
+      );
     }
     ctx.restore();
   }, [
