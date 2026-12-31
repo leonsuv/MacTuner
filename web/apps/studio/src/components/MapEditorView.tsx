@@ -2071,6 +2071,17 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
   // Grid display orientation (supports Transposed mode)
   const displayRowCount = transposed ? cols : rows;
   const displayColCount = transposed ? rows : cols;
+  // Axis unit names from the definition (empty when an axis has none)
+  const xAxisUnits = item.itemKind.kind === 'table' ? item.itemKind.x.scaling.units.trim() : '';
+  const yAxisUnits = item.itemKind.kind === 'table' ? item.itemKind.y.scaling.units.trim() : '';
+  const cornerLabel =
+    xAxisUnits || yAxisUnits
+      ? transposed
+        ? `${xAxisUnits || 'X'} \\ ${yAxisUnits || 'Y'}`
+        : `${yAxisUnits || 'Y'} \\ ${xAxisUnits || 'X'}`
+      : transposed
+        ? 'X \\ Y'
+        : 'Y \\ X';
   const displayXLabels = transposed ? yLabels : xLabels;
   const displayYLabels = transposed ? xLabels : yLabels;
   const canEditDisplayX = transposed ? hasEditableY : hasEditableX;
@@ -3369,7 +3380,7 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                       className="sticky left-0 z-30 px-2.5 py-1.5 bg-[#121317] rounded-[5px] text-[10px] font-semibold text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06] cursor-pointer text-center min-w-[54px] transition-colors"
                       title={selectedKeys.size >= rows * cols ? t('Clear selection (Esc)') : t('Select all cells (⌘A)')}
                     >
-                      {transposed ? 'X \\ Y' : 'Y \\ X'}
+                      {cornerLabel}
                     </th>
                     {displayXLabels.map((lbl, dc) => {
                       const realAxis: 'x' | 'y' = transposed ? 'y' : 'x';
@@ -3654,6 +3665,8 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     compareValues={viewMode === 'compare' ? displayValGrid : displayCmpValGrid}
                     xLabels={xLabels}
                     yLabels={yLabels}
+                    xUnits={xAxisUnits}
+                    yUnits={yAxisUnits}
                     units={activeUnitLabel}
                     decimals={item.scaling.decimals}
                     hoveredCell={hoveredCell}
@@ -3684,6 +3697,8 @@ export const MapEditorView: React.FC<MapEditorViewProps> = ({
                     compareValues={viewMode === 'compare' ? displayValGrid : displayCmpValGrid}
                     xLabels={xLabels}
                     yLabels={yLabels}
+                    xUnits={xAxisUnits}
+                    yUnits={yAxisUnits}
                     xValues={xValues}
                     units={activeUnitLabel}
                     decimals={item.scaling.decimals}

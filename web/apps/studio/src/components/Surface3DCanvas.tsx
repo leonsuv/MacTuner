@@ -28,6 +28,9 @@ export interface Surface3DCanvasProps {
   compareValues?: (number | null)[][] | null;
   xLabels: string[];
   yLabels: string[];
+  /** Unit names of the X and Y axes, drawn as axis titles when present. */
+  xUnits?: string;
+  yUnits?: string;
   units?: string;
   decimals?: number;
   hoveredCell: Cell | null;
@@ -114,6 +117,8 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
   compareValues = null,
   xLabels,
   yLabels,
+  xUnits = '',
+  yUnits = '',
   units = '',
   decimals = 1,
   hoveredCell,
@@ -775,6 +780,45 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
       ctx.stroke();
       ctx.restore();
     }
+
+    // Axis titles: unit names beside the base edges and on top of the value axis.
+    // Drawn last, and on whichever edge faces the viewer, so the surface cannot cover them.
+    ctx.save();
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = 'rgba(212, 212, 216, 0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const drawEdgeTitle = (text: string, a: Vec3, b: Vec3) => {
+      const pa = projectPoint(a, W, H);
+      const pb = projectPoint(b, W, H);
+      const pt = pa.depth <= pb.depth ? pa : pb;
+      const half = ctx.measureText(text).width / 2 + 4;
+      ctx.fillText(
+        text,
+        Math.min(Math.max(pt.sx, half), W - half),
+        Math.min(Math.max(pt.sy, 10), H - 10),
+      );
+    };
+    if (xUnits) {
+      drawEdgeTitle(
+        xUnits,
+        { x: 0, y: yBase, z: zExtent + 0.45 },
+        { x: 0, y: yBase, z: -zExtent - 0.45 },
+      );
+    }
+    if (yUnits) {
+      drawEdgeTitle(
+        yUnits,
+        { x: xExtent + 0.45, y: yBase, z: 0 },
+        { x: -xExtent - 0.45, y: yBase, z: 0 },
+      );
+    }
+    if (units) {
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(units, zAxisTop.sx - 6, zAxisTop.sy - 8);
+    }
+    ctx.restore();
   }, [
     size,
     values,
@@ -786,6 +830,9 @@ export const Surface3DCanvas: React.FC<Surface3DCanvasProps> = ({
     heatmapPalette,
     xLabels,
     yLabels,
+    xUnits,
+    yUnits,
+    units,
     decimals,
     hoveredCell,
     selectedKeys,
